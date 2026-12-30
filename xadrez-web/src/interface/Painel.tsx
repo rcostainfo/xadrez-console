@@ -1,5 +1,5 @@
-import { useEffect, useRef, type Dispatch } from 'react'
-import { adversaria, type Acao, type Cor, type Estado, type TipoPeca } from '../jogo/partida'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { adversaria, type Cor, type Estado, type TipoPeca } from '../jogo/partida'
 import { NOME_COR, sanEmPortugues } from '../jogo/nomes'
 import type { Tema } from '../temas/tema'
 import { Silhueta } from './Silhueta'
@@ -10,63 +10,54 @@ interface Props {
   estado: Estado
   tema: Tema
   lado: Cor
-  podeDesfazer: boolean
-  despachar: Dispatch<Acao>
+  titulo?: string
+  detalhe?: string
+  /** Identificação de cada lado; sem ela, aparece só a cor. */
+  jogador?: (cor: Cor) => ReactNode
+  relogio?: (cor: Cor) => ReactNode
+  aviso?: string | null
+  /** Botões da partida. */
+  children: ReactNode
 }
 
-export function Painel({ estado, tema, lado, podeDesfazer, despachar }: Props) {
-  const { fim, vez } = estado
-  const nomeDaVez = NOME_COR[vez]
+export function Painel({ estado, tema, lado, titulo, detalhe, jogador, relogio, aviso, children }: Props) {
+  const linha = (cor: Cor) => (
+    <div className="jogador">
+      <span className="nome">{jogador?.(cor) ?? (cor === 'w' ? 'Brancas' : 'Pretas')}</span>
+      <Capturas estado={estado} tema={tema} por={cor} />
+      {relogio?.(cor)}
+    </div>
+  )
 
   return (
     <aside className="painel">
       <div className="situacao" role="status">
-        {fim ? (
-          <>
-            <h1>{fim.vencedor ? `Vitória das ${NOME_COR[fim.vencedor]}` : 'Empate'}</h1>
-            <p>Por {fim.motivo}</p>
-          </>
-        ) : (
-          <>
-            <h1>Vez das {nomeDaVez}</h1>
-            <p>{estado.reiEmXeque ? 'O rei está em xeque' : `Lance ${Math.floor(estado.san.length / 2) + 1}`}</p>
-          </>
-        )}
+        <h1>{titulo ?? tituloDe(estado)}</h1>
+        <p>{detalhe ?? detalheDe(estado)}</p>
       </div>
-
-      <div className="capturas">
-        <Capturas estado={estado} tema={tema} por={adversaria(lado)} />
-        <Capturas estado={estado} tema={tema} por={lado} />
+      <div>
+        {linha(adversaria(lado))}
+        {linha(lado)}
       </div>
-
       <Lances san={estado.san} />
-
-      <div className="acoes">
-        {estado.podeReivindicarEmpate && (
-          <button type="button" className="largo" onClick={() => despachar({ tipo: 'reivindicarEmpate' })}>
-            Reivindicar empate
-          </button>
-        )}
-        <button type="button" disabled={!podeDesfazer} onClick={() => despachar({ tipo: 'desfazer' })}>
-          Desfazer
-        </button>
-        {fim || estado.san.length === 0 ? (
-          <button
-            type="button"
-            className={fim ? 'principal' : ''}
-            disabled={!fim}
-            onClick={() => despachar({ tipo: 'nova' })}
-          >
-            Nova partida
-          </button>
-        ) : (
-          <button type="button" onClick={() => despachar({ tipo: 'desistir' })}>
-            Desistir
-          </button>
-        )}
-      </div>
+      {aviso && (
+        <p className="erro" role="alert">
+          {aviso}
+        </p>
+      )}
+      <div className="acoes">{children}</div>
     </aside>
   )
+}
+
+function tituloDe({ fim, vez }: Estado): string {
+  if (!fim) return `Vez das ${NOME_COR[vez]}`
+  return fim.vencedor ? `Vitória das ${NOME_COR[fim.vencedor]}` : 'Empate'
+}
+
+function detalheDe({ fim, reiEmXeque, san }: Estado): string {
+  if (fim) return `Por ${fim.motivo}`
+  return reiEmXeque ? 'O rei está em xeque' : `Lance ${Math.floor(san.length / 2) + 1}`
 }
 
 function Capturas({ estado, tema, por }: { estado: Estado; tema: Tema; por: Cor }) {
@@ -79,15 +70,14 @@ function Capturas({ estado, tema, por }: { estado: Estado; tema: Tema; por: Cor 
     .reduce((soma, p) => soma + (p.cor === por ? VALOR[p.tipo] : -VALOR[p.tipo]), 0)
 
   return (
-    <div className="linha-capturas">
-      <span className="nome">{por === 'w' ? 'Brancas' : 'Pretas'}</span>
+    <>
       <span className="pecas" role="img" aria-label={`${capturadas.length} peças capturadas`}>
         {capturadas.map((p) => (
           <Silhueta key={p.id} tipo={p.tipo} cor={p.cor} tema={tema} />
         ))}
       </span>
       {saldo > 0 && <span className="saldo">+{saldo}</span>}
-    </div>
+    </>
   )
 }
 
