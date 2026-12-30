@@ -13,7 +13,9 @@ e está evoluindo para servir de base a um site de xadrez 3D com ranking.
 | `Xadrez.Core` | Regras completas do xadrez, FEN, SAN e PGN. Não depende de interface |
 | `Xadrez.Core.Tests` | Testes automatizados, incluindo perft |
 | `xadrez-console` | Jogo no terminal |
-| `xadrez-web` | Tabuleiro 3D no navegador (React + Three.js), por enquanto com partida local |
+| `Xadrez.Servidor` | Contas, convites, relógio e partidas em tempo real (ASP.NET Core, SignalR, PostgreSQL) |
+| `Xadrez.Servidor.Tests` | Testes do servidor; precisam do banco no ar |
+| `xadrez-web` | Site com tabuleiro 3D (React + Three.js): partida local e online |
 
 ## Como usar
 
@@ -28,13 +30,27 @@ No jogo, digite `ajuda` para ver os comandos.
 
 ### Versão web
 
-Requer o Node.js 22.
+Requer também o Node.js 22 e o Docker (ou Rancher Desktop), usado só para o banco de dados.
+
+```
+docker compose up -d
+dotnet run --project Xadrez.Servidor
+```
+
+Em outro terminal:
 
 ```
 cd xadrez-web
 npm install
 npm run dev
-npm test
 ```
+
+O servidor cria e atualiza as tabelas ao iniciar. Para jogar contra outro aparelho da mesma rede, use
+`npm run dev -- --host` e abra o endereço "Network" nos dois.
+
+Testes: `dotnet test` na raiz (com o banco no ar) e `npm test` em `xadrez-web`.
+
+Para mudar o banco, altere as classes e rode
+`dotnet ef migrations add Nome --project Xadrez.Servidor -o Dados/Migracoes`.
 
 O visual de cada tema fica em `xadrez-web/src/temas`: para criar outro, basta um novo objeto `Tema`.

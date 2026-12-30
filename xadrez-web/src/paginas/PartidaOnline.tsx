@@ -1,0 +1,296 @@
+import { useMemo, useState, type ReactNode } from 'react'
+import { Link } from 'wouter'
+import { FormularioDeConta } from '../interface/FormularioDeConta'
+import { Mesa } from '../interface/Mesa'
+import { Painel } from '../interface/Painel'
+import { Relogio } from '../interface/Relogio'
+import { NOME_COR } from '../jogo/nomes'
+import type { Cor, Lance } from '../jogo/partida'
+import { useConta } from '../online/conta'
+import {
+  corLocal,
+  descreverRitmo,
+  escreverLance,
+  jogadorDe,
+  minhaCorEm,
+  montarEstado,
+  relogioDe,
+  type EstadoPublico,
+} from '../online/estado'
+import { usePartidaOnline, type PartidaRecebida } from '../online/usePartidaOnline'
+
+type Chamar = ReturnType<typeof usePartidaOnline>['chamar']
+
+export function PartidaOnline({ id }: { id: string }) {
+  const { eu } = useConta()
+  if (eu === undefined) return <Moldura>{null}</Moldura>
+  if (eu === null) {
+    return (
+      <Moldura>
+        <FormularioDeConta chamada="Você recebeu um convite para jogar. Escolha um nome para jogar." />
+      </Moldura>
+    )
+  }
+  return <Conectada key={`${id} ${eu}`} id={id} eu={eu} />
+}
+
+function Conectada({ id, eu }: { id: string; eu: string }) {
+  const { partida, conectado, erroFatal, aviso, chamar } = usePartidaOnline(id)
+
+  if (erroFatal) {
+    return (
+      <Moldura>
+        <div className="cartao">
+          <h2>Não foi possível abrir a partida</h2>
+          <p>{erroFatal}</p>
+          <Link href="/" className="botao principal">
+            Voltar ao início
+          </Link>
+        </div>
+      </Moldura>
+    )
+  }
+  if (!partida) {
+    return (
+      <Moldura>
+        <p role="status">Conectando…</p>
+      </Moldura>
+    )
+  }
+
+  const { estado } = partida
+  // Convite cancelado, ou partida que nem começou: não há tabuleiro para mostrar.
+  if (!estado.brancas || !estado.pretas) {
+    return <Convite partida={estado} eu={eu} conectado={conectado} aviso={aviso} chamar={chamar} />
+  }
+  return <EmJogo partida={partida} eu={eu} conectado={conectado} aviso={aviso} chamar={chamar} />
+}
+
+interface PropsConvite {
+  partida: EstadoPublico
+  eu: string
+  conectado: boolean
+  aviso: string | null
+  chamar: Chamar
+}
+
+function Convite({ partida, eu, conectado, aviso, chamar }: PropsConvite) {
+  const meu = partida.criador === eu
+  const corLivre = NOME_COR[partida.brancas ? 'b' : 'w']
+  const corDoCriador = NOME_COR[partida.brancas ? 'w' : 'b']
+
+  if (partida.status === 'cancelada') {
+    return (
+      <Moldura>
+        <div className="cartao">
+          <h2>Convite encerrado</h2>
+          <p>Ele foi cancelado ou passou de 24 horas.</p>
+          <Link href="/" className="botao principal">
+            Voltar ao início
+          </Link>
+        </div>
+      </Moldura>
+    )
+  }
+
+  return (
+    <Moldura>
+      <div className="cartao">
+        {meu ? (
+          <>
+            <h2>Chame seu adversário</h2>
+            <p>
+              Envie este link. A partida de {descreverRitmo(partida)} começa quando a pessoa aceitar, e você joga com as{' '}
+              {corDoCriador}.
+            </p>
+            <LinkDoConvite />
+            <p role="status">Esperando alguém aceitar…</p>
+          </>
+        ) : (
+          <>
+            <h2>{partida.criador} quer jogar com você</h2>
+            <p>
+              Partida de {descreverRitmo(partida)}. Você joga com as {corLivre}.
+            </p>
+          </>
+        )}
+        {(aviso || !conectado) && (
+          <p className="erro" role="alert">
+            {conectado ? aviso : 'Sem conexão. Tentando de novo…'}
+          </p>
+        )}
+        {meu ? (
+          <button type="button" disabled={!conectado} onClick={() => chamar('CancelarConvite')}>
+            Cancelar convite
+          </button>
+        ) : (
+          <button type="button" className="principal" disabled={!conectado} onClick={() => chamar('Entrar')}>
+            Aceitar e jogar
+          </button>
+        )}
+      </div>
+    </Moldura>
+  )
+}
+
+function LinkDoConvite() {
+  const [copiado, setCopiado] = useState(false)
+  const link = location.href
+
+  async function enviar() {
+    try {
+      if ('share' in navigator && matchMedia('(pointer: coarse)').matches) {
+        await navigator.share({ title: 'Partida de xadrez', url: link })
+      } else {
+        await navigator.clipboard.writeText(link)
+        setCopiado(true)
+      }
+    } catch {
+      // Compartilhamento cancelado ou bloqueado: o link continua visível para copiar à mão.
+    }
+  }
+
+  return (
+    <div className="convite">
+      <input readOnly value={link} aria-label="Link do convite" onFocus={(e) => e.target.select()} />
+      {('clipboard' in navigator || 'share' in navigator) && (
+        <button type="button" className="principal" onClick={enviar}>
+          {copiado ? 'Copiado' : 'Enviar link'}
+        </button>
+      )}
+    </div>
+  )
+}
+
+interface PropsEmJogo {
+  partida: PartidaRecebida
+  eu: string
+  conectado: boolean
+  aviso: string | null
+  chamar: Chamar
+}
+
+function EmJogo({ partida: { estado: partida, recebidoEm }, eu, conectado, aviso, chamar }: PropsEmJogo) {
+  const [enviado, setEnviado] = useState<{ lance: string; meioLance: number } | null>(null)
+  // O lance enviado aparece na hora; assim que o servidor avança, vale o que ele disser.
+  const pendente = enviado?.meioLance === partida.lances.length && partida.status === 'emAndamento' ? enviado.lance : null
+  const estado = useMemo(() => montarEstado(partida, pendente), [partida, pendente])
+
+  const minhaCor = minhaCorEm(partida, eu)
+  const emAndamento = partida.status === 'emAndamento'
+  const minhaVez = emAndamento && minhaCor === estado.vez
+  const oferta = partida.ofertaDeEmpate && corLocal(partida.ofertaDeEmpate)
+  const relogio = relogioDe(partida)
+
+  async function jogar(lance: Lance) {
+    const texto = escreverLance(lance)
+    const meioLance = partida.lances.length
+    setEnviado({ lance: texto, meioLance })
+    if (!(await chamar('Jogar', texto, meioLance))) setEnviado(null)
+  }
+
+  return (
+    <Mesa estado={estado} minhaCor={minhaCor ?? 'w'} podeJogar={minhaVez && conectado} aoJogar={jogar}>
+      {(lado, tema) => (
+        <Painel
+          estado={estado}
+          tema={tema}
+          lado={lado}
+          titulo={tituloDe(partida, minhaCor, minhaVez, estado.fim?.vencedor ?? null)}
+          detalhe={detalheDe(partida, estado.fim?.motivo, estado.reiEmXeque !== null)}
+          aviso={conectado ? aviso : 'Sem conexão. Tentando de novo…'}
+          jogador={(cor) => <Nome partida={partida} cor={cor} />}
+          relogio={(cor) => (
+            <Relogio
+              ms={cor === 'w' ? partida.brancasMs : partida.pretasMs}
+              recebidoEm={recebidoEm}
+              correndo={relogio === cor}
+            />
+          )}
+        >
+          {emAndamento && minhaCor && (
+            <>
+              {oferta === minhaCor && <p className="largo">Oferta de empate enviada.</p>}
+              {oferta && oferta !== minhaCor && (
+                <>
+                  <p className="largo">Seu adversário oferece empate.</p>
+                  <button type="button" className="principal" onClick={() => chamar('ResponderEmpate', true)}>
+                    Aceitar empate
+                  </button>
+                  <button type="button" onClick={() => chamar('ResponderEmpate', false)}>
+                    Recusar
+                  </button>
+                </>
+              )}
+              {minhaVez && estado.podeReivindicarEmpate && (
+                <button type="button" className="largo" onClick={() => chamar('ReivindicarEmpate')}>
+                  Reivindicar empate
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={!partida.podeOferecerEmpate || !conectado}
+                onClick={() => chamar('OferecerEmpate')}
+              >
+                Oferecer empate
+              </button>
+              <Desistir desistivel={partida.relogioCorrendo} desabilitado={!conectado} aoConfirmar={() => chamar('Desistir')} />
+            </>
+          )}
+          {!emAndamento && (
+            <Link href="/" className="botao principal largo">
+              Nova partida
+            </Link>
+          )}
+        </Painel>
+      )}
+    </Mesa>
+  )
+}
+
+/** Desistir não tem volta numa partida online, então pede um segundo toque. */
+function Desistir(props: { desistivel: boolean; desabilitado: boolean; aoConfirmar: () => void }) {
+  const [confirmando, setConfirmando] = useState(false)
+  const nome = props.desistivel ? 'Desistir' : 'Cancelar partida'
+  return (
+    <button
+      type="button"
+      className={confirmando ? 'perigo' : ''}
+      disabled={props.desabilitado}
+      onBlur={() => setConfirmando(false)}
+      onClick={() => (confirmando ? props.aoConfirmar() : setConfirmando(true))}
+    >
+      {confirmando ? 'Confirmar' : nome}
+    </button>
+  )
+}
+
+function Nome({ partida, cor }: { partida: EstadoPublico; cor: Cor }) {
+  const { nome, conectado } = jogadorDe(partida, cor)!
+  const situacao = conectado ? 'conectado' : 'desconectado'
+  return (
+    <>
+      <span className={`presenca ${situacao}`} role="img" aria-label={situacao} title={situacao} />
+      {nome}
+    </>
+  )
+}
+
+function tituloDe(partida: EstadoPublico, minhaCor: Cor | null, minhaVez: boolean, vencedor: Cor | null): string | undefined {
+  if (partida.status === 'cancelada') return 'Partida cancelada'
+  if (!minhaCor) return undefined
+  if (partida.status === 'emAndamento') return minhaVez ? 'Sua vez' : 'Vez do adversário'
+  if (!vencedor) return 'Empate'
+  return vencedor === minhaCor ? 'Você venceu' : 'Você perdeu'
+}
+
+function detalheDe(partida: EstadoPublico, motivo: string | undefined, emXeque: boolean): string | undefined {
+  if (partida.status === 'cancelada') return 'Ela terminou antes de os dois jogarem.'
+  if (motivo) return `Por ${motivo}`
+  if (partida.prazoDoPrimeiroLanceMs !== null) return 'Cada um tem 2 minutos para o primeiro lance'
+  return emXeque ? 'O rei está em xeque' : undefined
+}
+
+function Moldura({ children }: { children: ReactNode }) {
+  return <main className="centro">{children}</main>
+}

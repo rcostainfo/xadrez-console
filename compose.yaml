@@ -1,0 +1,15 @@
+# Banco de dados para desenvolvimento. Só aceita conexões desta máquina.
+services:
+  banco:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: xadrez
+      POSTGRES_PASSWORD: xadrez
+      POSTGRES_DB: xadrez
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - banco:/var/lib/postgresql
+
+volumes:
+  banco:

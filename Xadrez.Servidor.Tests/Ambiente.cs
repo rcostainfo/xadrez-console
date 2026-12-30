@@ -1,0 +1,152 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Threading.Channels;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http.Connections;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Mvc.Testing.Handlers;
+using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
+using Npgsql;
+using Xadrez.Servidor.Partidas;
+
+namespace Xadrez.Servidor.Tests;
+
+/// <summary>
+/// Um banco vazio e descartável no PostgreSQL de desenvolvimento (docker compose up -d).
+/// Outro servidor pode ser indicado na variável XADREZ_BANCO_DE_TESTE.
+/// </summary>
+public sealed class Ambiente : IAsyncLifetime
+{
+    private readonly NpgsqlConnectionStringBuilder _conexao = new(
+        Environment.GetEnvironmentVariable("XADREZ_BANCO_DE_TESTE")
+        ?? "Host=localhost;Port=5433;Database=xadrez;Username=xadrez;Password=xadrez");
+
+    private readonly string _banco = $"xadrez_teste_{Guid.NewGuid():N}";
+
+    public FakeTimeProvider Relogio { get; } = new(DateTimeOffset.UtcNow);
+
+    public WebApplicationFactory<Program> Servidor { get; private set; } = null!;
+
+    public async Task InitializeAsync()
+    {
+        await ExecutarAsync($"CREATE DATABASE {_banco}");
+        Servidor = CriarServidor();
+    }
+
+    public async Task DisposeAsync()
+    {
+        await Servidor.DisposeAsync();
+        await ExecutarAsync($"DROP DATABASE {_banco} WITH (FORCE)");
+    }
+
+    public async Task ReiniciarServidorAsync()
+    {
+        await Servidor.DisposeAsync();
+        Servidor = CriarServidor();
+        _ = Servidor.Server; // sem isto, só subiria no primeiro acesso
+    }
+
+    public async Task<Cliente> RegistrarAsync(string nome)
+    {
+        var cliente = new Cliente(this, nome);
+        (await cliente.Http.PostAsJsonAsync("/api/conta/registrar", new { nome, senha = "senha-segura" }))
+            .EnsureSuccessStatusCode();
+        return cliente;
+    }
+
+    private WebApplicationFactory<Program> CriarServidor()
+    {
+        var conexao = new NpgsqlConnectionStringBuilder(_conexao.ConnectionString) { Database = _banco };
+        return new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
+        {
+            b.UseSetting("ConnectionStrings:Banco", conexao.ConnectionString);
+            b.UseSetting("Limites:ContaPorMinuto", "1000");
+            b.ConfigureTestServices(s => s.AddSingleton<TimeProvider>(Relogio));
+        });
+    }
+
+    private async Task ExecutarAsync(string sql)
+    {
+        await using var conexao = new NpgsqlConnection(_conexao.ConnectionString);
+        await conexao.OpenAsync();
+        await using var comando = new NpgsqlCommand(sql, conexao);
+        await comando.ExecuteNonQueryAsync();
+    }
+}
+
+/// <summary>Um navegador: cookies próprios, chamadas à API e conexões em tempo real.</summary>
+public sealed class Cliente(Ambiente ambiente, string nome)
+{
+    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) }
+    };
+
+    private readonly CookieContainer _cookies = new();
+
+    public string Nome { get; } = nome;
+    public HttpClient Http => ambiente.Servidor.CreateDefaultClient(new CookieContainerHandler(_cookies));
+
+    public async Task<string> CriarPartidaAsync(string? cor = "branca", int minutos = 5)
+    {
+        var resposta = await Http.PostAsJsonAsync("/api/partidas", new { minutos, incremento = 0, cor });
+        resposta.EnsureSuccessStatusCode();
+        return (await resposta.Content.ReadFromJsonAsync<PartidaCriada>(Json))!.Id;
+    }
+
+    public async Task<Mesa> AcompanharAsync(string id)
+    {
+        var servidor = ambiente.Servidor.Server;
+        HubConnection conexao = new HubConnectionBuilder()
+            .WithUrl(new Uri(servidor.BaseAddress, "/hub/partida"), o =>
+            {
+                o.Transports = HttpTransportType.LongPolling;
+                o.HttpMessageHandlerFactory = _ => servidor.CreateHandler();
+                o.Headers["Cookie"] = _cookies.GetCookieHeader(servidor.BaseAddress);
+            })
+            .AddJsonProtocol(o => o.PayloadSerializerOptions = Json)
+            .Build();
+        var mesa = new Mesa(conexao);
+        await conexao.StartAsync();
+        await conexao.InvokeAsync("Acompanhar", id);
+        return mesa;
+    }
+}
+
+public sealed class Mesa : IAsyncDisposable
+{
+    private readonly Channel<EstadoPublico> _estados = Channel.CreateUnbounded<EstadoPublico>();
+    private readonly HubConnection _conexao;
+
+    public Mesa(HubConnection conexao)
+    {
+        _conexao = conexao;
+        conexao.On<EstadoPublico>("estado", e => _estados.Writer.TryWrite(e));
+    }
+
+    public Task ChamarAsync(string metodo, params object[] argumentos) =>
+        _conexao.InvokeCoreAsync(metodo, argumentos);
+
+    public Task JogarAsync(string lance, int meioLance) => ChamarAsync("Jogar", lance, meioLance);
+
+    /// <summary>Espera chegar um estado que satisfaça a condição.</summary>
+    public async Task<EstadoPublico> EsperarAsync(Func<EstadoPublico, bool> condicao)
+    {
+        using var limite = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        while (true)
+        {
+            EstadoPublico estado = await _estados.Reader.ReadAsync(limite.Token);
+            if (condicao(estado))
+            {
+                return estado;
+            }
+        }
+    }
+
+    public ValueTask DisposeAsync() => _conexao.DisposeAsync();
+}
