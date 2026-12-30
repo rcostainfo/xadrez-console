@@ -1,0 +1,61 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'wouter'
+import { Pagina } from '../interface/Pagina'
+import { api, ErroDaApi } from '../online/api'
+import { CATEGORIAS, comSinal, desfechoDe, nomeDaCategoria, type Perfil } from '../online/estado'
+
+export function Jogador({ nome }: { nome: string }) {
+  const [perfil, setPerfil] = useState<Perfil | null>(null)
+  const [erro, setErro] = useState<string | null>(null)
+
+  useEffect(() => {
+    let atual = true
+    api<Perfil>(`/jogadores/${encodeURIComponent(nome)}`)
+      .then((p) => atual && setPerfil(p))
+      .catch((e: ErroDaApi) => atual && setErro(e.status === 404 ? 'Esse jogador não existe.' : e.message))
+    return () => {
+      atual = false
+    }
+  }, [nome])
+
+  if (!perfil) return <Pagina titulo={nome}>{erro && <p role="alert">{erro}</p>}</Pagina>
+
+  return (
+    <Pagina titulo={perfil.nome}>
+      <p>Joga aqui desde {new Date(perfil.criadoEm).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}</p>
+      <dl className="ratings">
+        {CATEGORIAS.map(([id, nomeCategoria]) => {
+          const r = perfil.ratings.find((x) => x.categoria === id)
+          return (
+            <div key={id}>
+              <dt>{nomeCategoria}</dt>
+              <dd>
+                <strong>{r ? r.valor : '–'}</strong>
+                {r
+                  ? `${r.vitorias} V, ${r.empates} E, ${r.derrotas} D${r.provisorio ? ' · provisório' : ''}`
+                  : 'Sem partidas ranqueadas'}
+              </dd>
+            </div>
+          )
+        })}
+      </dl>
+
+      <h2>Últimas partidas</h2>
+      {perfil.partidas.length === 0 && <p>Nenhuma partida terminada.</p>}
+      <ul className="partidas">
+        {perfil.partidas.map((p) => (
+          <li key={p.id}>
+            <Link href={`/partida/${p.id}`}>
+              <span>{p.adversario}</span>
+              <span className="ritmo">{p.ranqueada ? nomeDaCategoria(p.categoria) : 'Amistosa'}</span>
+              <span>
+                {desfechoDe(p.resultado, p.cor)}
+                {p.variacao !== null && <strong className="variacao"> {comSinal(p.variacao)}</strong>}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Pagina>
+  )
+}

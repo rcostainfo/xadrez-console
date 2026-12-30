@@ -13,7 +13,7 @@ e está evoluindo para servir de base a um site de xadrez 3D com ranking.
 | `Xadrez.Core` | Regras completas do xadrez, FEN, SAN e PGN. Não depende de interface |
 | `Xadrez.Core.Tests` | Testes automatizados, incluindo perft |
 | `xadrez-console` | Jogo no terminal |
-| `Xadrez.Servidor` | Contas, convites, relógio e partidas em tempo real (ASP.NET Core, SignalR, PostgreSQL) |
+| `Xadrez.Servidor` | Contas, convites, fila, rating, relógio e partidas em tempo real (ASP.NET Core, SignalR, PostgreSQL) |
 | `Xadrez.Servidor.Tests` | Testes do servidor; precisam do banco no ar |
 | `xadrez-web` | Site com tabuleiro 3D (React + Three.js): partida local e online |
 
@@ -52,5 +52,9 @@ Testes: `dotnet test` na raiz (com o banco no ar) e `npm test` em `xadrez-web`.
 
 Para mudar o banco, altere as classes e rode
 `dotnet ef migrations add Nome --project Xadrez.Servidor -o Dados/Migracoes`.
+
+As partidas da fila valem rating (Glicko-2), separado em bullet, blitz e rápida conforme a duração
+estimada; os convites por link são amistosos. Um jogador entra na tabela quando seu rating deixa de
+ser provisório.
 
 O visual de cada tema fica em `xadrez-web/src/temas`: para criar outro, basta um novo objeto `Tema`.

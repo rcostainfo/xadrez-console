@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using Xadrez.Core;
 using Xadrez.Servidor.Contas;
+using Xadrez.Servidor.Ranking;
 
 namespace Xadrez.Servidor.Partidas;
 
@@ -52,6 +53,15 @@ public sealed class PartidaOnline
     public DateTimeOffset CriadaEm { get; private set; }
     public DateTimeOffset? TerminadaEm { get; private set; }
 
+    /// <summary>Vale rating. Só as partidas da fila: entre amigos, seria fácil combinar resultados.</summary>
+    public bool Ranqueada { get; private set; }
+
+    /// <summary>Rating de cada um no começo da partida e quanto ele mudou no fim. Nulos se não for ranqueada.</summary>
+    public int? RatingBrancas { get; private set; }
+    public int? RatingPretas { get; private set; }
+    public int? VariacaoBrancas { get; private set; }
+    public int? VariacaoPretas { get; private set; }
+
     private PartidaOnline() { }
 
     public static PartidaOnline Criar(Usuario criador, Cor cor, TimeSpan inicial, TimeSpan incremento, DateTimeOffset agora)
@@ -68,6 +78,29 @@ public sealed class PartidaOnline
         };
         partida.Sentar(criador, cor);
         return partida;
+    }
+
+    /// <summary>Partida formada pela fila: já começa com os dois jogadores.</summary>
+    public static PartidaOnline CriarRanqueada((Usuario Usuario, int Rating) brancas, (Usuario Usuario, int Rating) pretas,
+        TimeSpan inicial, TimeSpan incremento, DateTimeOffset agora)
+    {
+        PartidaOnline partida = Criar(brancas.Usuario, Cor.Branca, inicial, incremento, agora);
+        partida.Entrar(pretas.Usuario, agora);
+        partida.Ranqueada = true;
+        partida.RatingBrancas = brancas.Rating;
+        partida.RatingPretas = pretas.Rating;
+        return partida;
+    }
+
+    public Categoria Categoria =>
+        Categorias.De(TimeSpan.FromMilliseconds(InicialMs), TimeSpan.FromMilliseconds(IncrementoMs));
+
+    public bool FaltaAplicarRating => Ranqueada && Status == StatusDaPartida.Terminada && VariacaoBrancas == null;
+
+    public void RegistrarRating((int Brancas, int Pretas) antes, (int Brancas, int Pretas) variacao)
+    {
+        (RatingBrancas, RatingPretas) = antes;
+        (VariacaoBrancas, VariacaoPretas) = variacao;
     }
 
     public IReadOnlyList<string> ListaDeLances => Lances.Split(' ', StringSplitOptions.RemoveEmptyEntries);

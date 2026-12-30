@@ -1,8 +1,10 @@
 import { Link, Route, Switch } from 'wouter'
 import { ProvedorDeConta } from './online/conta'
 import { Inicio } from './paginas/Inicio'
+import { Jogador } from './paginas/Jogador'
 import { PartidaLocal } from './paginas/PartidaLocal'
 import { PartidaOnline } from './paginas/PartidaOnline'
+import { Ranking } from './paginas/Ranking'
 
 export function App() {
   return (
@@ -10,6 +12,8 @@ export function App() {
       <Switch>
         <Route path="/" component={Inicio} />
         <Route path="/local" component={PartidaLocal} />
+        <Route path="/ranking" component={Ranking} />
+        <Route path="/jogador/:nome">{({ nome }) => <Jogador key={nome} nome={nome} />}</Route>
         <Route path="/partida/:id">{({ id }) => <PartidaOnline id={id} />}</Route>
         <Route>
           <main className="centro">

@@ -16,7 +16,7 @@ partial class BancoModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230211302_Inicial";
+    public override string LastMigrationId => "20261230222141_Ranking";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -210,6 +210,15 @@ partial class BancoModelSnapshot : ModelSnapshot
                 b.Property<long>("PretasMs")
                     .HasColumnType("bigint");
 
+                b.Property<bool>("Ranqueada")
+                    .HasColumnType("boolean");
+
+                b.Property<int?>("RatingBrancas")
+                    .HasColumnType("integer");
+
+                b.Property<int?>("RatingPretas")
+                    .HasColumnType("integer");
+
                 b.Property<string>("Resultado")
                     .IsRequired()
                     .HasMaxLength(20)
@@ -223,6 +232,12 @@ partial class BancoModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("TerminadaEm")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<int?>("VariacaoBrancas")
+                    .HasColumnType("integer");
+
+                b.Property<int?>("VariacaoPretas")
+                    .HasColumnType("integer");
+
                 b.HasKey("Id");
 
                 b.HasIndex("BrancasId");
@@ -232,6 +247,43 @@ partial class BancoModelSnapshot : ModelSnapshot
                 b.HasIndex("Status");
 
                 b.ToTable("Partidas");
+            });
+
+        modelBuilder.Entity("Xadrez.Servidor.Ranking.Rating", b =>
+            {
+                b.Property<string>("UsuarioId")
+                    .HasColumnType("text");
+
+                b.Property<string>("Categoria")
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)");
+
+                b.Property<DateTimeOffset>("AtualizadoEm")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Derrotas")
+                    .HasColumnType("integer");
+
+                b.Property<double>("Desvio")
+                    .HasColumnType("double precision");
+
+                b.Property<int>("Empates")
+                    .HasColumnType("integer");
+
+                b.Property<double>("Valor")
+                    .HasColumnType("double precision");
+
+                b.Property<int>("Vitorias")
+                    .HasColumnType("integer");
+
+                b.Property<double>("Volatilidade")
+                    .HasColumnType("double precision");
+
+                b.HasKey("UsuarioId", "Categoria");
+
+                b.HasIndex("Categoria", "Valor");
+
+                b.ToTable("Ratings");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<string>", b =>
@@ -276,6 +328,17 @@ partial class BancoModelSnapshot : ModelSnapshot
                 b.Navigation("Brancas");
 
                 b.Navigation("Pretas");
+            });
+
+        modelBuilder.Entity("Xadrez.Servidor.Ranking.Rating", b =>
+            {
+                b.HasOne("Xadrez.Servidor.Contas.Usuario", "Usuario")
+                    .WithMany()
+                    .HasForeignKey("UsuarioId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Usuario");
             });
 #pragma warning restore 612, 618
     }

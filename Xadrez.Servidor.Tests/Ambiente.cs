@@ -101,9 +101,27 @@ public sealed class Cliente(Ambiente ambiente, string nome)
 
     public async Task<Mesa> AcompanharAsync(string id)
     {
+        HubConnection conexao = Conectar("/hub/partida");
+        var mesa = new Mesa(conexao);
+        await conexao.StartAsync();
+        await conexao.InvokeAsync("Acompanhar", id);
+        return mesa;
+    }
+
+    public async Task<NaFila> ProcurarAsync(int minutos, int incremento)
+    {
+        HubConnection conexao = Conectar("/hub/fila");
+        var fila = new NaFila(conexao);
+        await conexao.StartAsync();
+        await conexao.InvokeAsync("Procurar", minutos, incremento);
+        return fila;
+    }
+
+    private HubConnection Conectar(string caminho)
+    {
         var servidor = ambiente.Servidor.Server;
-        HubConnection conexao = new HubConnectionBuilder()
-            .WithUrl(new Uri(servidor.BaseAddress, "/hub/partida"), o =>
+        return new HubConnectionBuilder()
+            .WithUrl(new Uri(servidor.BaseAddress, caminho), o =>
             {
                 o.Transports = HttpTransportType.LongPolling;
                 o.HttpMessageHandlerFactory = _ => servidor.CreateHandler();
@@ -111,11 +129,26 @@ public sealed class Cliente(Ambiente ambiente, string nome)
             })
             .AddJsonProtocol(o => o.PayloadSerializerOptions = Json)
             .Build();
-        var mesa = new Mesa(conexao);
-        await conexao.StartAsync();
-        await conexao.InvokeAsync("Acompanhar", id);
-        return mesa;
     }
+}
+
+public sealed class NaFila : IAsyncDisposable
+{
+    private readonly TaskCompletionSource<string> _encontrada = new();
+    private readonly TaskCompletionSource _substituida = new();
+    private readonly HubConnection _conexao;
+
+    public NaFila(HubConnection conexao)
+    {
+        _conexao = conexao;
+        conexao.On<string>("encontrada", id => _encontrada.TrySetResult(id));
+        conexao.On("substituida", () => _substituida.TrySetResult());
+    }
+
+    public Task<string> Encontrada => _encontrada.Task;
+    public Task Substituida => _substituida.Task;
+
+    public ValueTask DisposeAsync() => _conexao.DisposeAsync();
 }
 
 public sealed class Mesa : IAsyncDisposable

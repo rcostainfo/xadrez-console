@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { escreverLance, formatarTempo, lerLance, minhaCorEm, montarEstado, relogioDe, type EstadoPublico } from './estado'
+import { comSinal, desfechoDe, escreverLance, formatarTempo, lerLance, minhaCorEm, montarEstado, relogioDe, type EstadoPublico } from './estado'
 
 const partida = (mudancas: Partial<EstadoPublico> = {}): EstadoPublico => ({
   id: 'abc',
   status: 'emAndamento',
+  ranqueada: false,
+  categoria: 'blitz',
   criador: 'ana',
-  brancas: { nome: 'ana', conectado: true },
-  pretas: { nome: 'beto', conectado: true },
+  brancas: { nome: 'ana', conectado: true, rating: null, variacao: null },
+  pretas: { nome: 'beto', conectado: true, rating: null, variacao: null },
   lances: ['e2e4', 'e7e5'],
   inicialMs: 300_000,
   incrementoMs: 0,
@@ -48,6 +50,13 @@ describe('montarEstado', () => {
 
 it('lance vai e volta, com e sem promoção', () => {
   for (const texto of ['e2e4', 'a7a8n']) expect(escreverLance(lerLance(texto))).toBe(texto)
+})
+
+it('descreve o desfecho e a variação para cada lado', () => {
+  expect(desfechoDe('vitoriaDasBrancas', 'branca')).toBe('Vitória')
+  expect(desfechoDe('vitoriaDasBrancas', 'preta')).toBe('Derrota')
+  expect(desfechoDe('empate', 'preta')).toBe('Empate')
+  expect([12, -7, 0].map(comSinal)).toEqual(['+12', '−7', '±0'])
 })
 
 it('sabe quem sou e de quem é o relógio', () => {
