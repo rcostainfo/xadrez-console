@@ -1,133 +1,148 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using tabuleiro;
-using xadrez;
+using Xadrez.Core;
+using Xadrez.Core.Pecas;
 
-namespace xadrez_console
+namespace xadrez_console;
+
+static class Tela
 {
-    class Tela
+    public const string Ajuda =
+        """
+        e2        escolhe a peça e mostra os destinos
+        e2e4      joga direto (roque: e1g1; promoção: e7e8q, r, b ou n)
+        empate    reivindica empate por tripla repetição ou 50 lances
+        desistir  abandona a partida
+        fen, pgn  mostram a posição ou a partida
+        sair      fecha o jogo
+        """;
+
+    public static void Limpar()
     {
-        public static void imprimirPartida(PartidaDeXadrez partida)
+        // Console.Clear falha quando a saída é redirecionada.
+        if (!Console.IsOutputRedirected)
         {
-            imprimirTabuleiro(partida.tab);
-            Console.WriteLine();
-            
-            imprimirPecasCapturadas(partida);
-            Console.WriteLine();
-
-            Console.WriteLine("Turno: " + partida.turno);
-            if (!partida.terminada)
-            {
-                Console.WriteLine("Aguardando jogada: " + partida.jogadorAtual);
-                if (partida.xeque)
-                {
-                    Console.WriteLine("XEQUE!");
-                }
-            }
-            else
-            {
-                Console.WriteLine("XEQUEMATE!");
-                Console.WriteLine("Vencedor: " + partida.jogadorAtual);
-            }
+            Console.Clear();
         }
+    }
 
-        public static void imprimirPecasCapturadas(PartidaDeXadrez partida)
+    /// <summary>Lê uma linha sem espaços nas pontas e em minúsculas, ou null se a entrada acabar.</summary>
+    public static string? Perguntar(string pergunta)
+    {
+        Console.WriteLine();
+        Console.Write(pergunta);
+        return Console.ReadLine()?.Trim().ToLowerInvariant();
+    }
+
+    public static TipoPeca? PerguntarPromocao()
+    {
+        while (true)
         {
-            Console.WriteLine("Peças capturadas:");
-
-            Console.Write("Brancas: ");
-            imprimirConjunto(partida.pecasCapturadas(Cor.Branca));
-            Console.WriteLine();
-
-            Console.Write("Pretas: ");
-            ConsoleColor aux = Console.ForegroundColor;
-            Console.ForegroundColor = ConsoleColor.Yellow;
-            imprimirConjunto(partida.pecasCapturadas(Cor.Preta));
-            Console.ForegroundColor = aux;
-            Console.WriteLine();
-        }
-
-        public static void imprimirConjunto(HashSet<Peca> conjunto)
-        {
-            Console.Write("[");
-            foreach(Peca x in conjunto)
+            switch (Perguntar("Promover para (D)ama, (T)orre, (B)ispo ou (C)avalo: "))
             {
-                Console.Write(x + " ");
-            }
-            Console.Write("]");
-        }
-        public static void imprimirTabuleiro(Tabuleiro tab)
-        {
-            for(int i=0; i<tab.linhas; i++)
-            {
-                Console.Write(8 - i + " ");
-                for (int j = 0; j < tab.colunas; j++)
-                {
-                    imprimirPeca(tab.peca(i, j));
-                }
-                Console.WriteLine();
-            }
-            Console.WriteLine("  a b c d e f g h");
-        }
-
-        public static void imprimirTabuleiro(Tabuleiro tab, bool[,] posicoesPossiveis)
-        {
-            ConsoleColor fundoOriginal = Console.BackgroundColor;
-            ConsoleColor fundoAlterado = ConsoleColor.DarkGray;
-            for (int i = 0; i < tab.linhas; i++)
-            {
-                Console.Write(8 - i + " ");
-                for (int j = 0; j < tab.colunas; j++)
-                {
-                    if (posicoesPossiveis[i, j])
-                    {
-                        Console.BackgroundColor = fundoAlterado;
-                    }
-                    else
-                    {
-                        Console.BackgroundColor = fundoOriginal;
-                    }
-                    imprimirPeca(tab.peca(i, j));
-                    Console.BackgroundColor = fundoOriginal;
-                }
-                Console.WriteLine();
-            }
-            Console.WriteLine("  a b c d e f g h");
-            Console.BackgroundColor = fundoOriginal;
-        }
-
-        public static PosicaoXadrez lerPosicaoXadrez()
-        {
-            string s = Console.ReadLine();
-            char coluna = s[0];
-            int linha = int.Parse(s[1] +"");
-            return new PosicaoXadrez(coluna, linha);
-        }
-
-        public static void imprimirPeca(Peca peca)
-        {
-            if (peca == null)
-            {
-                Console.Write("- ");
-            }
-            else
-            {
-                if (peca.cor == Cor.Branca)
-                {
-                    Console.Write(peca);
-                }
-                else
-                {
-                    ConsoleColor aux = Console.ForegroundColor;
-                    Console.ForegroundColor = ConsoleColor.Yellow;
-                    Console.Write(peca);
-                    Console.ForegroundColor = aux;
-                }
-                Console.Write(" ");
+                case null: return null;
+                case "d": return TipoPeca.Dama;
+                case "t": return TipoPeca.Torre;
+                case "b": return TipoPeca.Bispo;
+                case "c": return TipoPeca.Cavalo;
             }
         }
     }
+
+    public static void ImprimirPartida(Partida partida)
+    {
+        ImprimirTabuleiro(partida.Atual.Tabuleiro);
+        Console.WriteLine();
+        Console.WriteLine("Peças capturadas:");
+        ImprimirCapturadas("Brancas", partida.PecasCapturadas(Cor.Branca));
+        ImprimirCapturadas("Pretas", partida.PecasCapturadas(Cor.Preta));
+        Console.WriteLine();
+
+        if (partida.Terminada)
+        {
+            Console.WriteLine($"{Descrever(partida.Resultado)} ({Descrever(partida.Motivo)})");
+            return;
+        }
+
+        Console.WriteLine($"Lance: {partida.Atual.NumeroDoLance}");
+        Console.WriteLine($"Aguardando jogada: {partida.Atual.Vez}");
+        if (partida.Atual.EmXeque)
+        {
+            Console.WriteLine("XEQUE!");
+        }
+        if (partida.PodeReivindicarEmpate)
+        {
+            Console.WriteLine("Você pode reivindicar empate digitando \"empate\".");
+        }
+    }
+
+    public static void ImprimirTabuleiro(Tabuleiro tabuleiro, IReadOnlySet<Posicao>? destaques = null)
+    {
+        for (int linha = 0; linha < 8; linha++)
+        {
+            Console.Write($"{8 - linha} ");
+            for (int coluna = 0; coluna < 8; coluna++)
+            {
+                var casa = new Posicao(linha, coluna);
+                if (destaques?.Contains(casa) == true)
+                {
+                    Console.BackgroundColor = ConsoleColor.DarkGray;
+                }
+                ImprimirPeca(tabuleiro[casa]);
+                Console.ResetColor();
+            }
+            Console.WriteLine();
+        }
+        Console.WriteLine("  a b c d e f g h");
+    }
+
+    private static void ImprimirCapturadas(string titulo, IEnumerable<Peca> pecas)
+    {
+        Console.Write($"{titulo}: [ ");
+        foreach (Peca peca in pecas)
+        {
+            ImprimirPeca(peca);
+        }
+        Console.WriteLine("]");
+    }
+
+    private static void ImprimirPeca(Peca? peca)
+    {
+        if (peca?.Cor == Cor.Preta)
+        {
+            Console.ForegroundColor = ConsoleColor.Yellow;
+        }
+        Console.Write(peca == null ? "- " : $"{Letra(peca.Tipo)} ");
+        Console.ResetColor();
+    }
+
+    private static char Letra(TipoPeca tipo) => tipo switch
+    {
+        TipoPeca.Peao => 'P',
+        TipoPeca.Cavalo => 'C',
+        TipoPeca.Bispo => 'B',
+        TipoPeca.Torre => 'T',
+        TipoPeca.Dama => 'D',
+        _ => 'R'
+    };
+
+    private static string Descrever(Resultado resultado) => resultado switch
+    {
+        Resultado.VitoriaDasBrancas => "Vitória das brancas",
+        Resultado.VitoriaDasPretas => "Vitória das pretas",
+        _ => "Empate"
+    };
+
+    private static string Descrever(MotivoDoFim motivo) => motivo switch
+    {
+        MotivoDoFim.Xequemate => "xeque-mate",
+        MotivoDoFim.Afogamento => "afogamento",
+        MotivoDoFim.MaterialInsuficiente => "material insuficiente",
+        MotivoDoFim.TriplaRepeticao => "tripla repetição",
+        MotivoDoFim.QuintuplaRepeticao => "quíntupla repetição",
+        MotivoDoFim.CinquentaLances => "regra dos 50 lances",
+        MotivoDoFim.SetentaECincoLances => "regra dos 75 lances",
+        MotivoDoFim.Desistencia => "desistência",
+        MotivoDoFim.Acordo => "acordo",
+        MotivoDoFim.TempoEsgotado => "tempo esgotado",
+        _ => "resultado registrado"
+    };
 }
