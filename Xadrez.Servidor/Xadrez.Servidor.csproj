@@ -16,4 +16,8 @@
     <ProjectReference Include="..\Xadrez.Core\Xadrez.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Xadrez.Servidor.Tests" />
+  </ItemGroup>
+
 </Project>

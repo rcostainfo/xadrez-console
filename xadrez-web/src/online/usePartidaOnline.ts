@@ -1,5 +1,6 @@
-import { HubConnectionBuilder, HubConnectionState, LogLevel, type HubConnection } from '@microsoft/signalr'
+import { HubConnectionState, type HubConnection } from '@microsoft/signalr'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { criarConexao, mensagemDe } from './conexao'
 import type { EstadoPublico } from './estado'
 
 export interface PartidaRecebida {
@@ -9,12 +10,6 @@ export interface PartidaRecebida {
 }
 
 const esperar = (ms: number) => new Promise((pronto) => setTimeout(pronto, ms))
-
-/** O SignalR envolve a mensagem do servidor num texto em inglês; aqui fica só a parte útil. */
-function mensagemDe(erro: unknown): string {
-  const texto = erro instanceof Error ? erro.message : String(erro)
-  return /HubException: (.*)$/s.exec(texto)?.[1] ?? 'Sem conexão: a ação não foi enviada. Tente de novo.'
-}
 
 /** Mantém a conexão com uma partida, reconectando sozinha pelo tempo que for preciso. */
 export function usePartidaOnline(id: string) {
@@ -26,15 +21,7 @@ export function usePartidaOnline(id: string) {
 
   useEffect(() => {
     let encerrado = false
-    const nova = new HubConnectionBuilder()
-      .withUrl('/hub/partida')
-      .withAutomaticReconnect({
-        nextRetryDelayInMilliseconds: ({ previousRetryCount }) => Math.min(5000, previousRetryCount * 1000),
-      })
-      .withServerTimeout(15_000)
-      .withKeepAliveInterval(5_000)
-      .configureLogging(LogLevel.None)
-      .build()
+    const nova = criarConexao('/hub/partida')
     conexao.current = nova
 
     async function acompanhar() {

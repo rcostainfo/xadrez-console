@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Xadrez.Core;
 using Xadrez.Servidor.Contas;
 using Xadrez.Servidor.Dados;
+using Xadrez.Servidor.Ranking;
 
 namespace Xadrez.Servidor.Partidas;
 
@@ -48,6 +49,27 @@ public sealed class GerenciadorDePartidas(
         var partida = PartidaOnline.Criar(criador, cor, inicial, incremento, agora);
         db.Partidas.Add(partida);
         await db.SaveChangesAsync();
+        return partida.Id;
+    }
+
+    public async Task<string> CriarRanqueadaAsync(string brancasId, string pretasId, TimeSpan inicial, TimeSpan incremento)
+    {
+        await using Banco db = await banco.CreateDbContextAsync();
+        Categoria categoria = Categorias.De(inicial, incremento);
+        async Task<(Usuario, int)> Jogador(string id) => (await db.Users.SingleAsync(u => u.Id == id),
+            Rating.Arredondar((await db.ForcaDeAsync(id, categoria)).Valor));
+
+        var partida = PartidaOnline.CriarRanqueada(await Jogador(brancasId), await Jogador(pretasId),
+            inicial, incremento, relogio.GetUtcNow());
+        db.Partidas.Add(partida);
+        await db.SaveChangesAsync();
+
+        // Já está em andamento: precisa do alarme mesmo que ninguém apareça.
+        await ComSalaAsync(partida.Id, (sala, carregada) =>
+        {
+            Agendar(sala, carregada);
+            return Task.CompletedTask;
+        });
         return partida.Id;
     }
 
@@ -165,9 +187,15 @@ public sealed class GerenciadorDePartidas(
         try
         {
             await using Banco db = await banco.CreateDbContextAsync();
+            await using var transacao = await db.Database.BeginTransactionAsync();
+            if (partida.FaltaAplicarRating)
+            {
+                await Ratings.AplicarAsync(db, partida, relogio.GetUtcNow());
+            }
             // Entry marca só a partida; Update incluiria também os usuários ligados a ela.
             db.Entry(partida).State = EntityState.Modified;
             await db.SaveChangesAsync();
+            await transacao.CommitAsync();
         }
         catch
         {

@@ -66,8 +66,11 @@ public sealed class PartidaHub(GerenciadorDePartidas partidas) : Hub
     }
 }
 
-/// <summary>Leva ao jogador a mensagem das regras violadas; outros erros continuam ocultos.</summary>
-public sealed class FiltroDeErros : IHubFilter
+/// <summary>
+/// Leva ao jogador a mensagem das regras violadas; outros erros continuam ocultos e vão para o log.
+/// O log do próprio SignalR fica desligado (appsettings.json), pois trataria toda recusa como falha.
+/// </summary>
+public sealed class FiltroDeErros(ILogger<FiltroDeErros> log) : IHubFilter
 {
     public async ValueTask<object?> InvokeMethodAsync(HubInvocationContext contexto,
         Func<HubInvocationContext, ValueTask<object?>> proximo)
@@ -79,6 +82,11 @@ public sealed class FiltroDeErros : IHubFilter
         catch (XadrezException e)
         {
             throw new HubException(e.Message);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            log.LogError(e, "Falha em {Metodo}", contexto.HubMethodName);
+            throw;
         }
     }
 }

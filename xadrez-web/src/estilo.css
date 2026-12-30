@@ -505,6 +505,141 @@ legend {
   margin: 0;
 }
 
+a {
+  color: inherit;
+}
+
+.atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cartao .alternador button {
+  flex: 1;
+}
+
+.cartao .nota {
+  color: var(--suave);
+}
+
+.espera {
+  font-size: 44px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.rating {
+  display: block;
+  margin-left: 18px;
+  color: var(--suave);
+  font-size: 14px;
+  line-height: 1.2;
+}
+
+.rating .variacao {
+  color: var(--texto);
+}
+
+.variacao {
+  font-variant-numeric: tabular-nums;
+}
+
+.pagina {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+
+.pagina h1,
+.pagina h2,
+.pagina p {
+  margin: 0;
+}
+
+.pagina h1 {
+  font-size: 40px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.pagina h2 {
+  margin-top: 12px;
+}
+
+.pagina .alternador {
+  align-self: flex-start;
+}
+
+.pagina .partidas a {
+  grid-template-columns: minmax(0, 1fr) 76px 120px;
+}
+
+.pagina .partidas {
+  max-height: none;
+}
+
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabela th {
+  color: var(--suave);
+  font-weight: 600;
+  text-align: left;
+}
+
+.tabela th,
+.tabela td {
+  height: 44px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--linha);
+}
+
+.tabela .numero {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tabela .forte {
+  font-weight: 700;
+}
+
+.tabela .eu {
+  background: var(--elevado);
+}
+
+.ratings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.ratings div {
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--painel);
+}
+
+.ratings dd {
+  margin: 0;
+  color: var(--suave);
+}
+
+.ratings strong {
+  display: block;
+  color: var(--texto);
+  font-size: 34px;
+  line-height: 1.2;
+}
+
 /* Peças em silhueta */
 
 .silhueta {

@@ -6,7 +6,9 @@ using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Xadrez.Servidor.Contas;
 using Xadrez.Servidor.Dados;
+using Xadrez.Servidor.Fila;
 using Xadrez.Servidor.Partidas;
+using Xadrez.Servidor.Ranking;
 
 var builder = WebApplication.CreateBuilder(args);
 var servicos = builder.Services;
@@ -65,6 +67,8 @@ servicos.AddSignalR(o =>
 servicos.AddSingleton(TimeProvider.System);
 servicos.AddSingleton<GerenciadorDePartidas>();
 servicos.AddHostedService<Inicializacao>();
+servicos.AddSingleton<Emparelhador>();
+servicos.AddHostedService(s => s.GetRequiredService<Emparelhador>());
 servicos.AddProblemDetails();
 
 var app = builder.Build();
@@ -75,7 +79,9 @@ app.UseAuthorization();
 app.UseRateLimiter();
 app.MapearContas();
 app.MapearPartidas();
+app.MapearRanking();
 app.MapHub<PartidaHub>("/hub/partida");
+app.MapHub<FilaHub>("/hub/fila");
 app.Run();
 
 static void ConfigurarJson(JsonSerializerOptions o) =>

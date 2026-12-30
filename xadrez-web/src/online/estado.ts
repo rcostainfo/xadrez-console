@@ -1,19 +1,26 @@
 import { calcularEstado, type Casa, type Cor, type Estado, type Fim, type Lance, type Promocao } from '../jogo/partida'
 
-// Formato das mensagens do Xadrez.Servidor (EstadoPublico.cs e PartidasEndpoints.cs).
+// Formato das mensagens do Xadrez.Servidor (EstadoPublico.cs, PartidasEndpoints.cs e RankingEndpoints.cs).
 
 export type CorNoServidor = 'branca' | 'preta'
 export type Status = 'aguardando' | 'emAndamento' | 'terminada' | 'cancelada'
 export type Resultado = 'emAndamento' | 'vitoriaDasBrancas' | 'vitoriaDasPretas' | 'empate'
 
+export type Categoria = 'bullet' | 'blitz' | 'rapida'
+
 export interface Jogador {
   nome: string
   conectado: boolean
+  /** Rating no começo da partida e quanto mudou no fim; nulos se não for ranqueada. */
+  rating: number | null
+  variacao: number | null
 }
 
 export interface EstadoPublico {
   id: string
   status: Status
+  ranqueada: boolean
+  categoria: Categoria
   criador: string
   brancas: Jogador | null
   pretas: Jogador | null
@@ -41,6 +48,38 @@ export interface ResumoDaPartida {
   criadaEm: string
 }
 
+export interface LinhaDoRanking {
+  nome: string
+  valor: number
+  vitorias: number
+  empates: number
+  derrotas: number
+}
+
+export interface Perfil {
+  nome: string
+  criadoEm: string
+  ratings: (Omit<LinhaDoRanking, 'nome'> & { categoria: Categoria; provisorio: boolean })[]
+  partidas: {
+    id: string
+    adversario: string
+    cor: CorNoServidor
+    categoria: Categoria
+    ranqueada: boolean
+    resultado: Resultado
+    variacao: number | null
+    terminadaEm: string
+  }[]
+}
+
+export const CATEGORIAS: [Categoria, string][] = [
+  ['bullet', 'Bullet'],
+  ['blitz', 'Blitz'],
+  ['rapida', 'Rápida'],
+]
+
+export const nomeDaCategoria = (categoria: Categoria) => CATEGORIAS.find(([id]) => id === categoria)![1]
+
 const MOTIVOS: Record<string, string> = {
   xequemate: 'xeque-mate',
   afogamento: 'afogamento',
@@ -58,6 +97,15 @@ export const corLocal = (cor: CorNoServidor): Cor => (cor === 'branca' ? 'w' : '
 
 export const vencedorDe = (resultado: Resultado): Cor | null =>
   resultado === 'vitoriaDasBrancas' ? 'w' : resultado === 'vitoriaDasPretas' ? 'b' : null
+
+/** Resultado do ponto de vista de quem jogou com a cor dada. */
+export function desfechoDe(resultado: Resultado, cor: CorNoServidor): string {
+  const vencedor = vencedorDe(resultado)
+  if (!vencedor) return 'Empate'
+  return vencedor === corLocal(cor) ? 'Vitória' : 'Derrota'
+}
+
+export const comSinal = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '±0')
 
 export const jogadorDe = (partida: EstadoPublico, cor: Cor) => (cor === 'w' ? partida.brancas : partida.pretas)
 

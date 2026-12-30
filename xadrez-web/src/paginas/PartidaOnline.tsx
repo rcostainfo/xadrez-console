@@ -8,6 +8,7 @@ import { NOME_COR } from '../jogo/nomes'
 import type { Cor, Lance } from '../jogo/partida'
 import { useConta } from '../online/conta'
 import {
+  comSinal,
   corLocal,
   descreverRitmo,
   escreverLance,
@@ -266,12 +267,18 @@ function Desistir(props: { desistivel: boolean; desabilitado: boolean; aoConfirm
 }
 
 function Nome({ partida, cor }: { partida: EstadoPublico; cor: Cor }) {
-  const { nome, conectado } = jogadorDe(partida, cor)!
+  const { nome, conectado, rating, variacao } = jogadorDe(partida, cor)!
   const situacao = conectado ? 'conectado' : 'desconectado'
   return (
     <>
       <span className={`presenca ${situacao}`} role="img" aria-label={situacao} title={situacao} />
       {nome}
+      {rating !== null && (
+        <span className="rating">
+          {rating}
+          {variacao !== null && <strong className="variacao"> {comSinal(variacao)}</strong>}
+        </span>
+      )}
     </>
   )
 }
