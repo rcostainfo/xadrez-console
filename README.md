@@ -1,6 +1,26 @@
 # xadrez-console
-Aplicativo de jogo de xadrez (Console app)
 
-App desenvolvida no curso da plataforma Udemy.
-"C# COMPLETO 2020 Programação Orientada a Objetos + Projetos"
-https://www.udemy.com/course/programacao-orientada-a-objetos-csharp/
+Jogo de xadrez para dois jogadores no console, em C#.
+
+Nasceu como projeto do curso da Udemy
+["C# COMPLETO 2020 Programação Orientada a Objetos + Projetos"](https://www.udemy.com/course/programacao-orientada-a-objetos-csharp/)
+e está evoluindo para servir de base a um site de xadrez 3D com ranking.
+
+## Estrutura
+
+| Pasta | Conteúdo |
+|---|---|
+| `Xadrez.Core` | Regras completas do xadrez, FEN, SAN e PGN. Não depende de interface |
+| `Xadrez.Core.Tests` | Testes automatizados, incluindo perft |
+| `xadrez-console` | Jogo no terminal |
+
+## Como usar
+
+Requer o SDK do .NET 11.
+
+```
+dotnet run --project xadrez-console
+dotnet test
+```
+
+No jogo, digite `ajuda` para ver os comandos.
