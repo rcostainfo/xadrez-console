@@ -13,6 +13,7 @@ e está evoluindo para servir de base a um site de xadrez 3D com ranking.
 | `Xadrez.Core` | Regras completas do xadrez, FEN, SAN e PGN. Não depende de interface |
 | `Xadrez.Core.Tests` | Testes automatizados, incluindo perft |
 | `xadrez-console` | Jogo no terminal |
+| `xadrez-web` | Tabuleiro 3D no navegador (React + Three.js), por enquanto com partida local |
 
 ## Como usar
 
@@ -24,3 +25,16 @@ dotnet test
 ```
 
 No jogo, digite `ajuda` para ver os comandos.
+
+### Versão web
+
+Requer o Node.js 22.
+
+```
+cd xadrez-web
+npm install
+npm run dev
+npm test
+```
+
+O visual de cada tema fica em `xadrez-web/src/temas`: para criar outro, basta um novo objeto `Tema`.
