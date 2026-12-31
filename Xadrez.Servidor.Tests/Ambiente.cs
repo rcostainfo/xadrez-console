@@ -148,6 +148,14 @@ public sealed class Cliente(Ambiente ambiente, string nome)
         return fila;
     }
 
+    public async Task<NosAvisos> OuvirAvisosAsync()
+    {
+        HubConnection conexao = Conectar("/hub/avisos");
+        var avisos = new NosAvisos(conexao);
+        await conexao.StartAsync();
+        return avisos;
+    }
+
     private HubConnection Conectar(string caminho)
     {
         var servidor = ambiente.Servidor.Server;
@@ -178,6 +186,26 @@ public sealed class NaFila : IAsyncDisposable
 
     public Task<string> Encontrada => _encontrada.Task;
     public Task Substituida => _substituida.Task;
+
+    public ValueTask DisposeAsync() => _conexao.DisposeAsync();
+}
+
+public sealed class NosAvisos : IAsyncDisposable
+{
+    private readonly Channel<bool> _avisos = Channel.CreateUnbounded<bool>();
+    private readonly HubConnection _conexao;
+
+    public NosAvisos(HubConnection conexao)
+    {
+        _conexao = conexao;
+        conexao.On("amigos", () => _avisos.Writer.TryWrite(true));
+    }
+
+    public async Task EsperarAsync()
+    {
+        using var limite = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await _avisos.Reader.ReadAsync(limite.Token);
+    }
 
     public ValueTask DisposeAsync() => _conexao.DisposeAsync();
 }

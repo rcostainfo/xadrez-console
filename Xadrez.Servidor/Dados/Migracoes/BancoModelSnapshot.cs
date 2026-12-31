@@ -16,7 +16,7 @@ partial class BancoModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261231124942_Problemas";
+    public override string LastMigrationId => "20261231130032_Amigos";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -91,6 +91,46 @@ partial class BancoModelSnapshot : ModelSnapshot
                 b.HasKey("UserId", "LoginProvider", "Name");
 
                 b.ToTable("AspNetUserTokens");
+            });
+
+        modelBuilder.Entity("Xadrez.Servidor.Amigos.Amizade", b =>
+            {
+                b.Property<string>("MenorId")
+                    .HasColumnType("text");
+
+                b.Property<string>("MaiorId")
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset?>("AceitaEm")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("AutorId")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("CriadaEm")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("MenorId", "MaiorId");
+
+                b.HasIndex("MaiorId");
+
+                b.ToTable("Amizades");
+            });
+
+        modelBuilder.Entity("Xadrez.Servidor.Amigos.Bloqueio", b =>
+            {
+                b.Property<string>("AutorId")
+                    .HasColumnType("text");
+
+                b.Property<string>("BloqueadoId")
+                    .HasColumnType("text");
+
+                b.HasKey("AutorId", "BloqueadoId");
+
+                b.HasIndex("BloqueadoId");
+
+                b.ToTable("Bloqueios");
             });
 
         modelBuilder.Entity("Xadrez.Servidor.Contas.Usuario", b =>
@@ -266,6 +306,9 @@ partial class BancoModelSnapshot : ModelSnapshot
                 b.Property<long>("BrancasMs")
                     .HasColumnType("bigint");
 
+                b.Property<string>("ConvidadoId")
+                    .HasColumnType("text");
+
                 b.Property<DateTimeOffset>("CriadaEm")
                     .HasColumnType("timestamp with time zone");
 
@@ -335,6 +378,8 @@ partial class BancoModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.HasIndex("BrancasId");
+
+                b.HasIndex("ConvidadoId");
 
                 b.HasIndex("PretasId");
 
@@ -491,6 +536,42 @@ partial class BancoModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("Xadrez.Servidor.Amigos.Amizade", b =>
+            {
+                b.HasOne("Xadrez.Servidor.Contas.Usuario", "Maior")
+                    .WithMany()
+                    .HasForeignKey("MaiorId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Xadrez.Servidor.Contas.Usuario", "Menor")
+                    .WithMany()
+                    .HasForeignKey("MenorId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Maior");
+
+                b.Navigation("Menor");
+            });
+
+        modelBuilder.Entity("Xadrez.Servidor.Amigos.Bloqueio", b =>
+            {
+                b.HasOne("Xadrez.Servidor.Contas.Usuario", null)
+                    .WithMany()
+                    .HasForeignKey("AutorId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Xadrez.Servidor.Contas.Usuario", "Bloqueado")
+                    .WithMany()
+                    .HasForeignKey("BloqueadoId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Bloqueado");
+            });
+
         modelBuilder.Entity("Xadrez.Servidor.Moderacao.Analise", b =>
             {
                 b.HasOne("Xadrez.Servidor.Partidas.PartidaOnline", null)
@@ -534,12 +615,19 @@ partial class BancoModelSnapshot : ModelSnapshot
                     .HasForeignKey("BrancasId")
                     .OnDelete(DeleteBehavior.Restrict);
 
+                b.HasOne("Xadrez.Servidor.Contas.Usuario", "Convidado")
+                    .WithMany()
+                    .HasForeignKey("ConvidadoId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.HasOne("Xadrez.Servidor.Contas.Usuario", "Pretas")
                     .WithMany()
                     .HasForeignKey("PretasId")
                     .OnDelete(DeleteBehavior.Restrict);
 
                 b.Navigation("Brancas");
+
+                b.Navigation("Convidado");
 
                 b.Navigation("Pretas");
             });

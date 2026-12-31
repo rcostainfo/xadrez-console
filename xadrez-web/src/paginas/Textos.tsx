@@ -45,6 +45,7 @@ export function Privacidade() {
           <li>E-mail, se você quiser informar. Ele só serve para recuperar a senha.</li>
           <li>Suas partidas, com lances, horários e resultados, seus ratings e a análise das partidas ranqueadas.</li>
           <li>Os problemas que você resolveu, com a data e se acertou.</li>
+          <li>Seus amigos, pedidos de amizade e quem você bloqueou.</li>
           <li>Denúncias que você fizer ou receber e as decisões sobre elas.</li>
         </ul>
         <p>
@@ -53,8 +54,9 @@ export function Privacidade() {
         </p>
         <h2>O que os outros veem</h2>
         <p>
-          Seu nome, ratings, partidas e total de problemas certos e errados são públicos dentro do site. Seu e-mail e as denúncias não: só a moderação vê as
-          denúncias.
+          Seu nome, ratings, partidas e total de problemas certos e errados são públicos dentro do site. Seus amigos veem
+          também quando você está com o site aberto. Seu e-mail, sua lista de amigos e quem você bloqueou não aparecem para
+          ninguém, e só a moderação vê as denúncias.
         </p>
         <h2>Para que usamos</h2>
         <p>
@@ -73,7 +75,7 @@ export function Privacidade() {
         </p>
         <h2>Por quanto tempo</h2>
         <p>
-          Enquanto a conta existir. Ao excluí-la, apagamos nome, e-mail, senha, ratings e problemas; as partidas ficam no histórico
+          Enquanto a conta existir. Ao excluí-la, apagamos nome, e-mail, senha, ratings, problemas e amizades; as partidas ficam no histórico
           dos adversários com um nome aleatório. As cópias de segurança são apagadas em até 14 dias.
         </p>
         <h2>Seus direitos</h2>

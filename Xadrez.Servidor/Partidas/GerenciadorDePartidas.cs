@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Xadrez.Core;
+using Xadrez.Servidor.Amigos;
 using Xadrez.Servidor.Contas;
 using Xadrez.Servidor.Dados;
 using Xadrez.Servidor.Ranking;
@@ -15,6 +16,7 @@ namespace Xadrez.Servidor.Partidas;
 public sealed class GerenciadorDePartidas(
     IDbContextFactory<Banco> banco,
     IHubContext<PartidaHub> hub,
+    Avisos avisos,
     TimeProvider relogio,
     ILogger<GerenciadorDePartidas> log)
 {
@@ -33,8 +35,13 @@ public sealed class GerenciadorDePartidas(
         public bool Descartada;
     }
 
-    public async Task<string> CriarAsync(string usuarioId, Cor cor, TimeSpan inicial, TimeSpan incremento)
+    /// <param name="convidadoId">Num desafio, a única pessoa que pode aceitar.</param>
+    public async Task<string> CriarAsync(string usuarioId, NovaPartida nova, string? convidadoId = null)
     {
+        if (nova.Minutos is < 1 or > 180 || nova.Incremento is < 0 or > 60)
+        {
+            throw new XadrezException("Escolha de 1 a 180 minutos e incremento de até 60 segundos.");
+        }
         DateTimeOffset agora = relogio.GetUtcNow();
         DateTimeOffset limite = agora - PartidaOnline.ValidadeDoConvite;
         await using Banco db = await banco.CreateDbContextAsync();
@@ -47,9 +54,13 @@ public sealed class GerenciadorDePartidas(
 
         Usuario criador = await db.Users.SingleAsync(u => u.Id == usuarioId);
         criador.ExigirLiberado();
-        var partida = PartidaOnline.Criar(criador, cor, inicial, incremento, agora);
+        Usuario? convidado = convidadoId == null ? null : await db.Users.SingleAsync(u => u.Id == convidadoId);
+        Cor cor = nova.Cor ?? (Random.Shared.Next(2) == 0 ? Cor.Branca : Cor.Preta);
+        var partida = PartidaOnline.Criar(criador, cor, TimeSpan.FromMinutes(nova.Minutos),
+            TimeSpan.FromSeconds(nova.Incremento), agora, convidado);
         db.Partidas.Add(partida);
         await db.SaveChangesAsync();
+        AvisarDoDesafio(partida);
         return partida.Id;
     }
 
@@ -97,10 +108,23 @@ public sealed class GerenciadorDePartidas(
                 await GravarAsync(sala, partida);
                 Transmitir(sala, partida);
             }
+            bool eraConvite = partida.Status == StatusDaPartida.Aguardando;
             acao(partida, agora);
             await GravarAsync(sala, partida);
             Transmitir(sala, partida);
+            if (eraConvite)
+            {
+                AvisarDoDesafio(partida);
+            }
         });
+
+    private void AvisarDoDesafio(PartidaOnline partida)
+    {
+        if (partida.ConvidadoId is { } convidado)
+        {
+            avisos.Avisar(convidado);
+        }
+    }
 
     public Task ConectarAsync(string id, string usuarioId, string conexaoId) =>
         ComSalaAsync(id, async (sala, partida) =>
@@ -184,6 +208,7 @@ public sealed class GerenciadorDePartidas(
         return await db.Partidas.AsNoTracking()
                    .Include(p => p.Brancas)
                    .Include(p => p.Pretas)
+                   .Include(p => p.Convidado)
                    .SingleOrDefaultAsync(p => p.Id == id)
                ?? throw new XadrezException("Partida não encontrada.");
     }

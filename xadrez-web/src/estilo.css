@@ -879,8 +879,9 @@ a {
 
 .sessao a,
 .rodape a {
-  display: inline-grid;
-  place-content: center;
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
   min-height: 44px;
   padding: 0 8px;
 }
@@ -935,7 +936,7 @@ a {
   overflow-wrap: anywhere;
 }
 
-.denunciar {
+.janela {
   width: min(440px, calc(100vw - 32px));
   max-height: calc(100dvh - 32px);
   padding: 0 0 24px;
@@ -945,17 +946,17 @@ a {
   color: var(--texto);
 }
 
-.denunciar::backdrop {
+.janela::backdrop {
   background: rgb(0 0 0 / 0.6);
 }
 
-.denunciar > button {
+.janela > button {
   display: block;
   width: calc(100% - 48px);
   margin: 0 24px;
 }
 
-.denunciar .opcao {
+.janela .opcao {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -963,7 +964,7 @@ a {
   cursor: pointer;
 }
 
-.denunciar .opcao input {
+.janela .opcao input {
   width: 20px;
   height: 20px;
   accent-color: var(--destaque);
@@ -1241,6 +1242,88 @@ a {
 }
 
 .ficha dd {
+  margin: 0;
+}
+
+/* Amigos */
+
+.pessoas {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+section > .pessoas {
+  margin-top: 12px;
+}
+
+.pessoas li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 10px 16px;
+  border-radius: 12px;
+  background: var(--painel);
+}
+
+.pessoas .presenca {
+  flex: none;
+  margin-right: 4px;
+}
+
+.pessoas .quem {
+  display: grid;
+  flex: 1 1 120px;
+  overflow-wrap: anywhere;
+}
+
+.pessoas a:not(.botao) {
+  font-weight: 600;
+}
+
+.pessoas small {
+  color: var(--suave);
+  font-size: 14px;
+}
+
+.pessoas .erro {
+  flex-basis: 100%;
+}
+
+.contador {
+  display: inline-block;
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: var(--destaque);
+  color: var(--sobre-destaque);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 22px;
+  text-align: center;
+}
+
+.aviso {
+  position: fixed;
+  right: 16px;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 10;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: min(360px, calc(100vw - 32px));
+  padding: 16px;
+  border: 1px solid var(--linha);
+  border-radius: 14px;
+  background: var(--painel);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.45);
+}
+
+.aviso p {
+  grid-column: 1 / -1;
   margin: 0;
 }
 

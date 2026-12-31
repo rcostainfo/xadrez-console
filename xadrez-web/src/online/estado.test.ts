@@ -9,6 +9,7 @@ const partida = (mudancas: Partial<EstadoPublico> = {}): EstadoPublico => ({
   criador: 'ana',
   brancas: { nome: 'ana', conectado: true, rating: null, variacao: null },
   pretas: { nome: 'beto', conectado: true, rating: null, variacao: null },
+  convidado: null,
   lances: ['e2e4', 'e7e5'],
   inicialMs: 300_000,
   incrementoMs: 0,
