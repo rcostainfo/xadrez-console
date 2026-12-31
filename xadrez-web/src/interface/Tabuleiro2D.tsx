@@ -1,6 +1,6 @@
 import { useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import type { PropsTabuleiro } from '../cena/Cena3D'
-import type { Casa } from '../jogo/partida'
+import type { Casa, Lance } from '../jogo/partida'
 import { NOME_COR, NOME_PECA } from '../jogo/nomes'
 import { Silhueta } from './Silhueta'
 
@@ -12,7 +12,7 @@ const SETAS: Record<string, [coluna: number, linha: number]> = {
 }
 
 /** Tabuleiro plano em HTML: funciona sem WebGL, com teclado (setas e Enter) e com leitor de tela. */
-export function Tabuleiro2D({ estado, tema, lado, selecionada, destinos, aoEscolher }: PropsTabuleiro) {
+export function Tabuleiro2D({ estado, tema, lado, selecionada, destinos, sugestao, aoEscolher }: PropsTabuleiro) {
   const grade = useRef<HTMLDivElement>(null)
   const [foco, setFoco] = useState(lado === 'w' ? 52 : 51)
   const casas = Array.from({ length: 64 }, (_, i) => {
@@ -73,7 +73,28 @@ export function Tabuleiro2D({ estado, tema, lado, selecionada, destinos, aoEscol
             </button>
           )
         })}
+        {sugestao && <Seta lance={sugestao} casas={casas} />}
       </div>
     </div>
+  )
+}
+
+function Seta({ lance, casas }: { lance: Lance; casas: Casa[] }) {
+  const centro = (casa: Casa) => {
+    const i = casas.indexOf(casa)
+    return [(i % 8) + 0.5, Math.floor(i / 8) + 0.5] as const
+  }
+  const [x, y] = centro(lance.origem)
+  const [xFim, yFim] = centro(lance.destino)
+  const comprimento = Math.hypot(xFim - x, yFim - y)
+  const angulo = (Math.atan2(yFim - y, xFim - x) * 180) / Math.PI
+  const base = comprimento - 0.4
+  return (
+    <svg className="seta" viewBox="0 0 8 8" aria-hidden>
+      <path
+        transform={`translate(${x} ${y}) rotate(${angulo})`}
+        d={`M0.3 -0.08H${base}V-0.24L${comprimento} 0L${base} 0.24V0.08H0.3Z`}
+      />
+    </svg>
   )
 }

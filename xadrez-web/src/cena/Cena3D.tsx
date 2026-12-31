@@ -2,7 +2,7 @@ import { Environment, Lightformer } from '@react-three/drei'
 import { Canvas, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import { MeshPhysicalMaterial, MeshStandardMaterial, type BufferGeometry } from 'three'
-import type { Casa, Cor, Destino, Estado, TipoPeca } from '../jogo/partida'
+import type { Casa, Cor, Destino, Estado, Lance, TipoPeca } from '../jogo/partida'
 import type { Forma } from '../temas/formas'
 import type { Tema } from '../temas/tema'
 import { Camera } from './Camera'
@@ -18,6 +18,8 @@ export interface PropsTabuleiro {
   lado: Cor
   selecionada: Casa | null
   destinos: Destino[]
+  /** Lance indicado com uma seta. */
+  sugestao: Lance | null
   aoEscolher: (casa: Casa) => void
 }
 
@@ -49,7 +51,7 @@ export default function Cena3D(props: Props) {
 }
 
 function Conteudo(props: Props) {
-  const { estado, tema, lado, selecionada, destinos, aoEscolher, deCima, leve, semMovimento, recentralizar } = props
+  const { estado, tema, lado, selecionada, destinos, sugestao, aoEscolher, deCima, leve, semMovimento, recentralizar } = props
   const textura = useMemo(() => criarTexturaTabuleiro(tema), [tema])
   useEffect(() => () => textura.dispose(), [textura])
 
@@ -135,6 +137,8 @@ function Conteudo(props: Props) {
         <Marca key={casa} casa={casa} cor={tema.marcas.destino} opacidade={0.9} forma={captura ? 'anel' : 'ponto'} />
       ))}
 
+      {sugestao && <Seta lance={sugestao} cor={tema.marcas.destino} />}
+
       {estado.pecas.map((peca) => (
         <Peca3D
           key={peca.id}
@@ -161,6 +165,27 @@ function useGeometrias(tema: Tema, criar: (forma: Forma) => BufferGeometry) {
   )
   useEffect(() => () => Object.values(geometrias).forEach((g) => g.dispose()), [geometrias])
   return geometrias
+}
+
+function Seta({ lance, cor }: { lance: Lance; cor: string }) {
+  const [x, z] = centroDaCasa(lance.origem)
+  const [xFim, zFim] = centroDaCasa(lance.destino)
+  const comprimento = Math.hypot(xFim - x, zFim - z)
+  // A haste começa fora do pé da peça e termina na base da ponta.
+  const [inicio, fim] = [0.3, comprimento - 0.45]
+  const material = <meshBasicMaterial color={cor} transparent opacity={0.9} depthWrite={false} toneMapped={false} />
+  return (
+    <group position={[x, 0.012, z]} rotation-y={Math.atan2(xFim - x, zFim - z)}>
+      <mesh rotation-x={-Math.PI / 2} position-z={(inicio + fim) / 2} raycast={() => null}>
+        <planeGeometry args={[0.16, fim - inicio]} />
+        {material}
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, -Math.PI / 2]} position-z={comprimento - 0.3} raycast={() => null}>
+        <circleGeometry args={[0.3, 3]} />
+        {material}
+      </mesh>
+    </group>
+  )
 }
 
 interface PropsMarca {

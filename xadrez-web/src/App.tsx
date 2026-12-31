@@ -1,5 +1,6 @@
 import { Link, Route, Switch } from 'wouter'
 import { ProvedorDeConta } from './online/conta'
+import { Analise } from './paginas/Analise'
 import { Conta } from './paginas/Conta'
 import { Inicio } from './paginas/Inicio'
 import { Jogador } from './paginas/Jogador'
@@ -29,6 +30,7 @@ export function App() {
           <Route path="/regras" component={Regras} />
           <Route path="/privacidade" component={Privacidade} />
           <Route path="/jogador/:nome">{({ nome }) => <Jogador key={nome} nome={nome} />}</Route>
+          <Route path="/analise/:origem">{({ origem }) => <Analise key={origem} origem={origem} />}</Route>
           <Route path="/partida/:id">{({ id }) => <PartidaOnline id={id} />}</Route>
           <Route>
             <main className="centro">

@@ -51,9 +51,16 @@ public sealed class RankingTests(Ambiente ambiente) : IClassFixture<Ambiente>
         await brancas.JogarAsync("f2f3", 0);
         await pretas.JogarAsync("e7e5", 1);
         await brancas.JogarAsync("g2g4", 2);
+
+        // A partida só fica disponível para análise depois de terminar, e então para qualquer um.
+        HttpClient visitante = new Cliente(ambiente, "x").Http;
+        Assert.Equal(HttpStatusCode.NotFound, (await ana.Http.GetAsync($"/api/partidas/{id}")).StatusCode);
         await pretas.JogarAsync("d8h4", 3);
 
         EstadoPublico fim = await daAna.EsperarAsync(e => e.Status == StatusDaPartida.Terminada);
+        EstadoPublico lida = (await visitante.GetFromJsonAsync<EstadoPublico>($"/api/partidas/{id}", Cliente.Json))!;
+        Assert.Equal(["f2f3", "e7e5", "g2g4", "d8h4"], lida.Lances);
+        Assert.Equal(fim.Brancas!.Nome, lida.Brancas!.Nome);
         Assert.True(fim.Pretas!.Variacao > 0);
         Assert.Equal(-fim.Pretas.Variacao, fim.Brancas!.Variacao);
 

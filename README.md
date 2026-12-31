@@ -61,6 +61,10 @@ ser provisório.
 Contra o computador, o adversário é o [Stockfish.js 19](https://github.com/nmrugg/stockfish.js), que roda
 no navegador e não precisa do servidor. Os arquivos ficam em `xadrez-web/public/stockfish`.
 
+O mesmo Stockfish analisa as partidas terminadas, em `/analise`. A análise roda no navegador de quem a abre;
+o servidor só entrega os lances, e nunca os de uma partida em andamento. Os lances são classificados pela
+chance de vitória que custaram (5, 10 e 15 pontos: imprecisão, erro e erro grave).
+
 Em desenvolvimento, os e-mails (confirmação e nova senha) aparecem no terminal do servidor.
 
 O visual de cada tema fica em `xadrez-web/src/temas`: para criar outro, basta

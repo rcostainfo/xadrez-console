@@ -41,13 +41,15 @@ interface Props {
   /** Cor de quem olha; null na partida local, em que os dois usam a mesma tela. */
   minhaCor: Cor | null
   podeJogar: boolean
-  aoJogar: (lance: Lance) => void
+  aoJogar?: (lance: Lance) => void
+  /** Lance indicado com uma seta. */
+  sugestao?: Lance | null
   /** Conteúdo ao lado do tabuleiro; recebe a cor que está embaixo. */
   children: (lado: Cor, tema: Tema) => ReactNode
 }
 
 /** Tabuleiro com seus controles de visão, comum à partida local e à online. */
-export function Mesa({ estado, minhaCor, podeJogar, aoJogar, children }: Props) {
+export function Mesa({ estado, minhaCor, podeJogar, aoJogar, sugestao = null, children }: Props) {
   const { tema } = useTema()
   const [preferencias, setPreferencias] = useState<Preferencias>(() => ({
     ...PADRAO,
@@ -73,7 +75,7 @@ export function Mesa({ estado, minhaCor, podeJogar, aoJogar, children }: Props) 
   function jogar(lance: Lance) {
     setEscolhida(null)
     setPromovendo(null)
-    aoJogar(lance)
+    aoJogar?.(lance)
   }
 
   function escolherCasa(casa: Casa) {
@@ -87,7 +89,7 @@ export function Mesa({ estado, minhaCor, podeJogar, aoJogar, children }: Props) 
     setEscolhida(casa !== selecionada && tabuleiro.destinos.has(casa) ? casa : null)
   }
 
-  const props = { estado: tabuleiro, tema, lado, selecionada, destinos, aoEscolher: escolherCasa } as const
+  const props = { estado: tabuleiro, tema, lado, selecionada, destinos, sugestao, aoEscolher: escolherCasa } as const
 
   return (
     <div className="jogo">
