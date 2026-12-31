@@ -158,6 +158,15 @@ public sealed class Cliente(Ambiente ambiente, string nome)
         return avisos;
     }
 
+    public async Task<NoTorneio> AbrirTorneioAsync(int id)
+    {
+        HubConnection conexao = Conectar("/hub/torneio");
+        var pagina = new NoTorneio(conexao);
+        await conexao.StartAsync();
+        await conexao.InvokeAsync("Acompanhar", id);
+        return pagina;
+    }
+
     private HubConnection Conectar(string caminho)
     {
         var servidor = ambiente.Servidor.Server;
@@ -188,6 +197,29 @@ public sealed class NaFila : IAsyncDisposable
 
     public Task<string> Encontrada => _encontrada.Task;
     public Task Substituida => _substituida.Task;
+
+    public ValueTask DisposeAsync() => _conexao.DisposeAsync();
+}
+
+public sealed class NoTorneio : IAsyncDisposable
+{
+    private readonly Channel<string> _partidas = Channel.CreateUnbounded<string>();
+    private readonly HubConnection _conexao;
+    private int _mudancas;
+
+    public NoTorneio(HubConnection conexao)
+    {
+        _conexao = conexao;
+        conexao.On<string>("partida", id => _partidas.Writer.TryWrite(id));
+        conexao.On("mudou", () => Interlocked.Increment(ref _mudancas));
+    }
+
+    public int Mudancas => Volatile.Read(ref _mudancas);
+
+    public bool TemPartida => _partidas.Reader.Count > 0;
+
+    /// <summary>A próxima partida, que já precisa ter sido anunciada.</summary>
+    public string Partida => _partidas.Reader.TryRead(out string? id) ? id : throw new InvalidOperationException("Sem partida.");
 
     public ValueTask DisposeAsync() => _conexao.DisposeAsync();
 }

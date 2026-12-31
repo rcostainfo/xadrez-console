@@ -26,6 +26,9 @@ public sealed class GerenciadorDePartidas(
 
     private readonly ConcurrentDictionary<string, Sala> _salas = new();
 
+    /// <summary>Avisa, com o id do torneio, que uma partida dele terminou e já está gravada.</summary>
+    public event Action<int>? TerminouNoTorneio;
+
     private sealed class Sala
     {
         public readonly SemaphoreSlim Trava = new(1, 1);
@@ -67,7 +70,8 @@ public sealed class GerenciadorDePartidas(
         return partida.Id;
     }
 
-    public async Task<string> CriarRanqueadaAsync(string brancasId, string pretasId, TimeSpan inicial, TimeSpan incremento)
+    public async Task<string> CriarRanqueadaAsync(string brancasId, string pretasId, TimeSpan inicial, TimeSpan incremento,
+        int? torneioId = null)
     {
         await using Banco db = await banco.CreateDbContextAsync();
         Categoria categoria = Categorias.De(inicial, incremento);
@@ -79,7 +83,7 @@ public sealed class GerenciadorDePartidas(
         }
 
         var partida = PartidaOnline.CriarRanqueada(await Jogador(brancasId), await Jogador(pretasId),
-            inicial, incremento, relogio.GetUtcNow());
+            inicial, incremento, relogio.GetUtcNow(), torneioId);
         db.Partidas.Add(partida);
         await db.SaveChangesAsync();
 
@@ -259,6 +263,10 @@ public sealed class GerenciadorDePartidas(
             throw;
         }
         Agendar(sala, partida);
+        if (partida is { TorneioId: { } torneio, Status: StatusDaPartida.Terminada })
+        {
+            TerminouNoTorneio?.Invoke(torneio);
+        }
     }
 
     private void Agendar(Sala sala, PartidaOnline partida)

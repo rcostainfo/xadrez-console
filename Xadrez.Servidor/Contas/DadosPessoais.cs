@@ -60,6 +60,10 @@ public sealed class DadosPessoais(IDbContextFactory<Banco> banco, GerenciadorDeP
                 .OrderBy(m => m.Id)
                 .Select(m => new { De = m.Autor.UserName, Para = m.Para.UserName, m.Texto, m.EnviadaEm })
                 .ToListAsync(),
+            Torneios = await db.Inscricoes.Where(i => i.UsuarioId == usuarioId)
+                .OrderBy(i => i.Torneio.ComecaEm)
+                .Select(i => new { i.Torneio.Nome, i.Torneio.ComecaEm, InscritoEm = i.CriadaEm })
+                .ToListAsync(),
             Bloqueados = await db.Bloqueios.Where(b => b.AutorId == usuarioId).Select(b => b.Bloqueado.UserName).ToListAsync(),
             RatingDeProblemas = await db.Treinos.Where(t => t.UsuarioId == usuarioId)
                 .Select(t => new { t.Valor, t.Desvio, t.Acertos, t.Erros, t.AtualizadoEm })
@@ -97,6 +101,9 @@ public sealed class DadosPessoais(IDbContextFactory<Banco> banco, GerenciadorDeP
         await db.Amizades.Where(a => a.MenorId == usuarioId || a.MaiorId == usuarioId).ExecuteDeleteAsync();
         await db.Bloqueios.Where(b => b.AutorId == usuarioId || b.BloqueadoId == usuarioId).ExecuteDeleteAsync();
         await db.Treinos.Where(t => t.UsuarioId == usuarioId).ExecuteDeleteAsync();
+        // Onde jogou, a inscrição fica com o nome aleatório: a classificação dos outros depende dela.
+        await db.Inscricoes.Where(i => i.UsuarioId == usuarioId && !db.Partidas.Any(p => p.TorneioId == i.TorneioId
+            && (p.BrancasId == usuarioId || p.PretasId == usuarioId))).ExecuteDeleteAsync();
         await db.ProblemasFeitos.Where(f => f.UsuarioId == usuarioId).ExecuteDeleteAsync();
         // O texto livre pode ter dados pessoais; a denúncia em si ainda interessa à moderação.
         await db.Denuncias.Where(d => d.AutorId == usuarioId)

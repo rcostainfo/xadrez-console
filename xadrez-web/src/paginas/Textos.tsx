@@ -44,6 +44,7 @@ export function Privacidade() {
           <li>Nome de jogador, senha (de forma que nem nós conseguimos lê-la) e a data em que a conta foi criada.</li>
           <li>E-mail, se você quiser informar. Ele só serve para recuperar a senha.</li>
           <li>Suas partidas, com lances, horários e resultados, seus ratings e a análise das partidas ranqueadas.</li>
+          <li>Os torneios em que você se inscreveu.</li>
           <li>Os problemas que você resolveu, com a data e se acertou.</li>
           <li>Seus amigos, pedidos de amizade, quem você bloqueou e as conversas com seus amigos.</li>
           <li>Denúncias que você fizer ou receber e as decisões sobre elas.</li>
@@ -54,7 +55,7 @@ export function Privacidade() {
         </p>
         <h2>O que os outros veem</h2>
         <p>
-          Seu nome, ratings, partidas e total de problemas certos e errados são públicos dentro do site. Seus amigos veem
+          Seu nome, ratings, partidas, participação em torneios e total de problemas certos e errados são públicos dentro do site. Seus amigos veem
           também quando você está com o site aberto. Seu e-mail, sua lista de amigos e quem você bloqueou não aparecem para
           ninguém, e só a moderação vê as denúncias.
         </p>
@@ -79,8 +80,8 @@ export function Privacidade() {
         </p>
         <h2>Por quanto tempo</h2>
         <p>
-          Enquanto a conta existir. Ao excluí-la, apagamos nome, e-mail, senha, ratings, problemas, amizades e conversas (também para o outro participante); as partidas ficam no histórico
-          dos adversários com um nome aleatório. As cópias de segurança são apagadas em até 14 dias.
+          Enquanto a conta existir. Ao excluí-la, apagamos nome, e-mail, senha, ratings, problemas, amizades e conversas (também para o outro participante); as partidas e a
+          classificação dos torneios que você jogou ficam no histórico com um nome aleatório. As cópias de segurança são apagadas em até 14 dias.
         </p>
         <h2>Seus direitos</h2>
         <p>
