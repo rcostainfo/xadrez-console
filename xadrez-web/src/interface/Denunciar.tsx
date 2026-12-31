@@ -10,7 +10,7 @@ export function Denunciar({ partida, adversario }: { partida: string; adversario
       <button type="button" className="discreto largo" onClick={() => dialogo.current?.showModal()}>
         Denunciar {adversario}
       </button>
-      <dialog ref={dialogo} className="denunciar" aria-label={`Denunciar ${adversario}`}>
+      <dialog ref={dialogo} className="janela" aria-label={`Denunciar ${adversario}`}>
         <Formulario
           titulo={`Denunciar ${adversario}`}
           botao="Enviar denúncia"

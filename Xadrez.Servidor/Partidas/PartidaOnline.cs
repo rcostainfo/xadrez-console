@@ -35,6 +35,10 @@ public sealed class PartidaOnline
     public Usuario? Brancas { get; private set; }
     public Usuario? Pretas { get; private set; }
 
+    /// <summary>Num desafio, a única pessoa que pode entrar; null se o convite é para quem tiver o link.</summary>
+    public string? ConvidadoId { get; private set; }
+    public Usuario? Convidado { get; private set; }
+
     /// <summary>Lances em coordenadas separados por espaço, como "e2e4 e7e5".</summary>
     public string Lances { get; private set; } = "";
 
@@ -64,7 +68,8 @@ public sealed class PartidaOnline
 
     private PartidaOnline() { }
 
-    public static PartidaOnline Criar(Usuario criador, Cor cor, TimeSpan inicial, TimeSpan incremento, DateTimeOffset agora)
+    public static PartidaOnline Criar(Usuario criador, Cor cor, TimeSpan inicial, TimeSpan incremento, DateTimeOffset agora,
+        Usuario? convidado = null)
     {
         var partida = new PartidaOnline
         {
@@ -74,7 +79,9 @@ public sealed class PartidaOnline
             IncrementoMs = (int)incremento.TotalMilliseconds,
             BrancasMs = (long)inicial.TotalMilliseconds,
             PretasMs = (long)inicial.TotalMilliseconds,
-            CriadaEm = agora
+            CriadaEm = agora,
+            ConvidadoId = convidado?.Id,
+            Convidado = convidado
         };
         partida.Sentar(criador, cor);
         return partida;
@@ -177,14 +184,19 @@ public sealed class PartidaOnline
         {
             throw new XadrezException("Este convite não está mais disponível.");
         }
+        if (ConvidadoId != null && ConvidadoId != usuario.Id)
+        {
+            throw new XadrezException("Este desafio é para outra pessoa.");
+        }
         Sentar(usuario, BrancasId == null ? Cor.Branca : Cor.Preta);
         Status = StatusDaPartida.EmAndamento;
         InicioDaVez = agora;
     }
 
+    /// <summary>Vale para quem convidou e para quem recusa um desafio.</summary>
     public void CancelarConvite(string usuarioId, DateTimeOffset agora)
     {
-        if (Status != StatusDaPartida.Aguardando || usuarioId != CriadorId)
+        if (Status != StatusDaPartida.Aguardando || (usuarioId != CriadorId && usuarioId != ConvidadoId))
         {
             throw new XadrezException("Este convite não pode ser cancelado.");
         }

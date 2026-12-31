@@ -21,15 +21,9 @@ public static class PartidasEndpoints
 
         grupo.MapPost("/", async (NovaPartida nova, ClaimsPrincipal eu, GerenciadorDePartidas partidas) =>
         {
-            if (nova.Minutos is < 1 or > 180 || nova.Incremento is < 0 or > 60)
-            {
-                return Erro("Escolha de 1 a 180 minutos e incremento de até 60 segundos.");
-            }
-            Cor cor = nova.Cor ?? (Random.Shared.Next(2) == 0 ? Cor.Branca : Cor.Preta);
             try
             {
-                return Results.Ok(new PartidaCriada(await partidas.CriarAsync(MeuId(eu), cor,
-                    TimeSpan.FromMinutes(nova.Minutos), TimeSpan.FromSeconds(nova.Incremento))));
+                return Results.Ok(new PartidaCriada(await partidas.CriarAsync(MeuId(eu), nova)));
             }
             catch (XadrezException e)
             {
@@ -50,7 +44,7 @@ public static class PartidasEndpoints
                 .Take(20)
                 .Select(p => new ResumoDaPartida(p.Id, p.Status,
                     p.BrancasId == id ? Cor.Branca : Cor.Preta,
-                    p.BrancasId == id ? p.Pretas!.UserName : p.Brancas!.UserName,
+                    (p.BrancasId == id ? p.Pretas!.UserName : p.Brancas!.UserName) ?? p.Convidado!.UserName,
                     p.InicialMs, p.IncrementoMs, p.Resultado, p.CriadaEm))
                 .ToListAsync();
         });

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Xadrez.Servidor.Amigos;
 using Xadrez.Servidor.Contas;
 using Xadrez.Servidor.Moderacao;
 using Xadrez.Servidor.Partidas;
@@ -14,6 +15,8 @@ public sealed class Banco(DbContextOptions<Banco> opcoes) : IdentityUserContext<
     public DbSet<Rating> Ratings => Set<Rating>();
     public DbSet<Denuncia> Denuncias => Set<Denuncia>();
     public DbSet<Analise> Analises => Set<Analise>();
+    public DbSet<Amizade> Amizades => Set<Amizade>();
+    public DbSet<Bloqueio> Bloqueios => Set<Bloqueio>();
     public DbSet<Problema> Problemas => Set<Problema>();
     public DbSet<Treino> Treinos => Set<Treino>();
     public DbSet<ProblemaFeito> ProblemasFeitos => Set<ProblemaFeito>();
@@ -32,6 +35,7 @@ public sealed class Banco(DbContextOptions<Banco> opcoes) : IdentityUserContext<
             p.Ignore(x => x.ListaDeLances);
             p.HasOne(x => x.Brancas).WithMany().HasForeignKey(x => x.BrancasId).OnDelete(DeleteBehavior.Restrict);
             p.HasOne(x => x.Pretas).WithMany().HasForeignKey(x => x.PretasId).OnDelete(DeleteBehavior.Restrict);
+            p.HasOne(x => x.Convidado).WithMany().HasForeignKey(x => x.ConvidadoId).OnDelete(DeleteBehavior.Restrict);
             p.HasIndex(x => x.Status);
         });
 
@@ -59,6 +63,20 @@ public sealed class Banco(DbContextOptions<Banco> opcoes) : IdentityUserContext<
         {
             a.HasKey(x => x.PartidaId);
             a.HasOne<PartidaOnline>().WithOne().HasForeignKey<Analise>(x => x.PartidaId);
+        });
+
+        builder.Entity<Amizade>(a =>
+        {
+            a.HasKey(x => new { x.MenorId, x.MaiorId });
+            a.HasOne(x => x.Menor).WithMany().HasForeignKey(x => x.MenorId);
+            a.HasOne(x => x.Maior).WithMany().HasForeignKey(x => x.MaiorId);
+        });
+
+        builder.Entity<Bloqueio>(b =>
+        {
+            b.HasKey(x => new { x.AutorId, x.BloqueadoId });
+            b.HasOne<Usuario>().WithMany().HasForeignKey(x => x.AutorId);
+            b.HasOne(x => x.Bloqueado).WithMany().HasForeignKey(x => x.BloqueadoId);
         });
 
         builder.Entity<Problema>(p =>

@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
+using Xadrez.Servidor.Amigos;
 using Xadrez.Servidor.Contas;
 using Xadrez.Servidor.Dados;
 using Xadrez.Servidor.Email;
@@ -80,6 +81,7 @@ servicos.AddSignalR(o =>
     .AddJsonProtocol(o => ConfigurarJson(o.PayloadSerializerOptions));
 
 servicos.AddSingleton(TimeProvider.System);
+servicos.AddSingleton<Avisos>();
 servicos.AddSingleton<GerenciadorDePartidas>();
 servicos.AddHostedService<Inicializacao>();
 servicos.AddSingleton<Emparelhador>();
@@ -130,6 +132,7 @@ app.UseAuthorization();
 app.UseRateLimiter();
 app.MapearContas();
 app.MapearPartidas();
+app.MapearAmigos();
 app.MapearRanking();
 app.MapearProblemas();
 app.MapearModeracao();
@@ -137,6 +140,7 @@ app.MapGet("/api/site", (OpcoesDoSite site, ICarteiro carteiro) => new { site.Co
 app.MapHealthChecks("/saude");
 app.MapHub<PartidaHub>("/hub/partida");
 app.MapHub<FilaHub>("/hub/fila");
+app.MapHub<AvisosHub>("/hub/avisos");
 app.MapFallback("/api/{**resto}", () => Results.NotFound());
 app.MapFallbackToFile("index.html", new StaticFileOptions
 {

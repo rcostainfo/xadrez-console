@@ -24,6 +24,8 @@ export interface EstadoPublico {
   criador: string
   brancas: Jogador | null
   pretas: Jogador | null
+  /** Num desafio, quem pode aceitar; null se o convite é para quem tiver o link. */
+  convidado: string | null
   lances: string[]
   inicialMs: number
   incrementoMs: number

@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'wouter'
+import { Adicionar } from '../interface/BotaoDeAmizade'
 import { Denunciar } from '../interface/Denunciar'
 import { FormularioDeConta } from '../interface/FormularioDeConta'
 import { Mesa } from '../interface/Mesa'
@@ -78,6 +79,8 @@ interface PropsConvite {
 
 function Convite({ partida, eu, conectado, aviso, chamar }: PropsConvite) {
   const meu = partida.criador === eu
+  const { convidado } = partida
+  const paraOutro = !meu && convidado !== null && convidado !== eu
   const corLivre = NOME_COR[partida.brancas ? 'b' : 'w']
   const corDoCriador = NOME_COR[partida.brancas ? 'w' : 'b']
 
@@ -86,7 +89,7 @@ function Convite({ partida, eu, conectado, aviso, chamar }: PropsConvite) {
       <Moldura>
         <div className="cartao">
           <h2>Convite encerrado</h2>
-          <p>Ele foi cancelado ou passou de 24 horas.</p>
+          <p>{convidado ? 'O desafio foi cancelado, recusado ou passou de 24 horas.' : 'Ele foi cancelado ou passou de 24 horas.'}</p>
           <Link href="/" className="botao principal">
             Voltar ao início
           </Link>
@@ -100,19 +103,22 @@ function Convite({ partida, eu, conectado, aviso, chamar }: PropsConvite) {
       <div className="cartao">
         {meu ? (
           <>
-            <h2>Chame seu adversário</h2>
+            <h2>{convidado ? `Desafio para ${convidado}` : 'Chame seu adversário'}</h2>
             <p>
-              Envie este link. A partida de {descreverRitmo(partida)} começa quando a pessoa aceitar, e você joga com as{' '}
+              {!convidado && 'Envie este link. '}A partida de {descreverRitmo(partida)} começa quando a pessoa aceitar, e você joga com as{' '}
               {corDoCriador}.
             </p>
-            <LinkDoConvite />
-            <p role="status">Esperando alguém aceitar…</p>
+            {!convidado && <LinkDoConvite />}
+            <p role="status">Esperando {convidado ?? 'alguém'} aceitar…</p>
           </>
         ) : (
           <>
-            <h2>{partida.criador} quer jogar com você</h2>
+            <h2>
+              {partida.criador} quer jogar com {paraOutro ? convidado : 'você'}
+            </h2>
             <p>
-              Partida de {descreverRitmo(partida)}. Você joga com as {corLivre}.
+              Partida de {descreverRitmo(partida)}.{' '}
+              {paraOutro ? 'Este desafio é para outra pessoa.' : `Você joga com as ${corLivre}.`}
             </p>
           </>
         )}
@@ -123,12 +129,23 @@ function Convite({ partida, eu, conectado, aviso, chamar }: PropsConvite) {
         )}
         {meu ? (
           <button type="button" disabled={!conectado} onClick={() => chamar('CancelarConvite')}>
-            Cancelar convite
+            Cancelar {convidado ? 'desafio' : 'convite'}
           </button>
+        ) : paraOutro ? (
+          <Link href="/" className="botao principal">
+            Voltar ao início
+          </Link>
         ) : (
-          <button type="button" className="principal" disabled={!conectado} onClick={() => chamar('Entrar')}>
-            Aceitar e jogar
-          </button>
+          <>
+            <button type="button" className="principal" disabled={!conectado} onClick={() => chamar('Entrar')}>
+              Aceitar e jogar
+            </button>
+            {convidado && (
+              <button type="button" disabled={!conectado} onClick={() => chamar('CancelarConvite')}>
+                Recusar
+              </button>
+            )}
+          </>
         )}
       </div>
     </Moldura>
@@ -250,7 +267,10 @@ function EmJogo({ partida: { estado: partida, recebidoEm }, eu, conectado, aviso
             </Link>
           )}
           {!emAndamento && minhaCor && (
-            <Denunciar partida={partida.id} adversario={jogadorDe(partida, adversaria(minhaCor))!.nome} />
+            <>
+              <Adicionar nome={jogadorDe(partida, adversaria(minhaCor))!.nome} className="largo" />
+              <Denunciar partida={partida.id} adversario={jogadorDe(partida, adversaria(minhaCor))!.nome} />
+            </>
           )}
         </Painel>
       )}

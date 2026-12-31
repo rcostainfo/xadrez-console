@@ -70,6 +70,9 @@ público (CC0). O servidor traz uma amostra de cerca de 9 mil, de todas as dific
 primeira vez que inicia; `Xadrez.Servidor/Problemas/gerar.mjs` gera outra. Cada conta tem um rating de
 problemas, que não entra no ranking.
 
+Amigos aparecem em `/amigos`, com quem está online, e podem se desafiar sem link. Quem está com o site aberto
+mantém uma conexão com `/hub/avisos`, por onde chegam pedidos e desafios.
+
 Em desenvolvimento, os e-mails (confirmação e nova senha) aparecem no terminal do servidor.
 
 O visual de cada tema fica em `xadrez-web/src/temas`: para criar outro, basta

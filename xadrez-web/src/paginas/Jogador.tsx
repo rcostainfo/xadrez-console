@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'wouter'
+import { Adicionar, BotaoDeAmizade } from '../interface/BotaoDeAmizade'
+import { Desafiar } from '../interface/Desafiar'
 import { Pagina } from '../interface/Pagina'
+import { relacaoCom, useAmigos } from '../online/amigos'
 import { api, ErroDaApi } from '../online/api'
+import { useConta } from '../online/conta'
 import { CATEGORIAS, comSinal, desfechoDe, nomeDaCategoria, type Perfil } from '../online/estado'
 
 export function Jogador({ nome }: { nome: string }) {
@@ -23,6 +27,7 @@ export function Jogador({ nome }: { nome: string }) {
   return (
     <Pagina titulo={perfil.nome}>
       <p>Joga aqui desde {new Date(perfil.criadoEm).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}</p>
+      <Relacao nome={perfil.nome} />
       <dl className="ratings">
         {CATEGORIAS.map(([id, nomeCategoria]) => {
           const r = perfil.ratings.find((x) => x.categoria === id)
@@ -67,5 +72,28 @@ export function Jogador({ nome }: { nome: string }) {
         ))}
       </ul>
     </Pagina>
+  )
+}
+
+function Relacao({ nome }: { nome: string }) {
+  const { eu } = useConta()
+  const { lista } = useAmigos()
+  if (!eu || !lista || nome === eu) return null
+  const relacao = relacaoCom(lista, nome)
+  return (
+    <div className="atalhos">
+      <Adicionar nome={nome} className="principal" />
+      {relacao === 'amigo' && (
+        <>
+          <Desafiar nome={nome} />
+          <BotaoDeAmizade acao="remover" nome={nome} rotulo="Desfazer amizade" confirmar />
+        </>
+      )}
+      {relacao === 'bloqueado' ? (
+        <BotaoDeAmizade acao="desbloquear" nome={nome} />
+      ) : (
+        <BotaoDeAmizade acao="bloquear" nome={nome} confirmar />
+      )}
+    </div>
   )
 }

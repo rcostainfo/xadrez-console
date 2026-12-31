@@ -1,5 +1,8 @@
 import { Link, Route, Switch } from 'wouter'
+import { AvisoDeDesafio } from './interface/AvisoDeDesafio'
+import { ProvedorDeAmigos } from './online/amigos'
 import { ProvedorDeConta } from './online/conta'
+import { Amigos } from './paginas/Amigos'
 import { Analise } from './paginas/Analise'
 import { Conta } from './paginas/Conta'
 import { Inicio } from './paginas/Inicio'
@@ -18,33 +21,37 @@ export function App() {
   return (
     <ProvedorDeTema>
       <ProvedorDeConta>
-        <Switch>
-          <Route path="/" component={Inicio} />
-          <Route path="/local" component={PartidaLocal} />
-          <Route path="/computador" component={PartidaContraComputador} />
-          <Route path="/problemas" component={Problemas} />
-          <Route path="/ranking" component={Ranking} />
-          <Route path="/conta" component={Conta} />
-          <Route path="/esqueci-senha" component={EsqueciSenha} />
-          <Route path="/redefinir-senha" component={RedefinirSenha} />
-          <Route path="/confirmar-email" component={ConfirmarEmail} />
-          <Route path="/moderacao" component={Moderacao} />
-          <Route path="/regras" component={Regras} />
-          <Route path="/privacidade" component={Privacidade} />
-          <Route path="/jogador/:nome">{({ nome }) => <Jogador key={nome} nome={nome} />}</Route>
-          <Route path="/analise/:origem">{({ origem }) => <Analise key={origem} origem={origem} />}</Route>
-          <Route path="/partida/:id">{({ id }) => <PartidaOnline id={id} />}</Route>
-          <Route>
-            <main className="centro">
-              <div className="cartao">
-                <h2>Página não encontrada</h2>
-                <Link href="/" className="botao principal">
-                  Voltar ao início
-                </Link>
-              </div>
-            </main>
-          </Route>
-        </Switch>
+        <ProvedorDeAmigos>
+          <Switch>
+            <Route path="/" component={Inicio} />
+            <Route path="/local" component={PartidaLocal} />
+            <Route path="/computador" component={PartidaContraComputador} />
+            <Route path="/problemas" component={Problemas} />
+            <Route path="/amigos" component={Amigos} />
+            <Route path="/ranking" component={Ranking} />
+            <Route path="/conta" component={Conta} />
+            <Route path="/esqueci-senha" component={EsqueciSenha} />
+            <Route path="/redefinir-senha" component={RedefinirSenha} />
+            <Route path="/confirmar-email" component={ConfirmarEmail} />
+            <Route path="/moderacao" component={Moderacao} />
+            <Route path="/regras" component={Regras} />
+            <Route path="/privacidade" component={Privacidade} />
+            <Route path="/jogador/:nome">{({ nome }) => <Jogador key={nome} nome={nome} />}</Route>
+            <Route path="/analise/:origem">{({ origem }) => <Analise key={origem} origem={origem} />}</Route>
+            <Route path="/partida/:id">{({ id }) => <PartidaOnline id={id} />}</Route>
+            <Route>
+              <main className="centro">
+                <div className="cartao">
+                  <h2>Página não encontrada</h2>
+                  <Link href="/" className="botao principal">
+                    Voltar ao início
+                  </Link>
+                </div>
+              </main>
+            </Route>
+          </Switch>
+          <AvisoDeDesafio />
+        </ProvedorDeAmigos>
       </ProvedorDeConta>
     </ProvedorDeTema>
   )

@@ -1,8 +1,16 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'wouter'
+import {
+  EscolhaDeCor,
+  EscolhaDeRitmo,
+  lerEscolhas,
+  RITMOS_AMISTOSOS,
+  type OpcaoDeRitmo,
+} from '../interface/Escolhas'
 import { FormularioDeConta } from '../interface/FormularioDeConta'
 import { SeletorDeTema } from '../interface/SeletorDeTema'
 import { Silhueta } from '../interface/Silhueta'
+import { useAmigos } from '../online/amigos'
 import { api } from '../online/api'
 import { useConta } from '../online/conta'
 import { descreverRitmo, desfechoDe, type ResumoDaPartida } from '../online/estado'
@@ -11,29 +19,21 @@ import { useTema } from '../temas'
 
 type Modo = 'ranqueada' | 'convite'
 
-const RITMOS: Record<Modo, [minutos: number, incremento: number][]> = {
-  // Os mesmos que o servidor aceita na fila (Ritmo.Ranqueados).
-  ranqueada: [
-    [1, 0],
-    [3, 0],
-    [3, 2],
-    [5, 0],
-    [10, 0],
-    [15, 10],
-  ],
-  convite: [
-    [3, 0],
-    [3, 2],
-    [5, 0],
-    [10, 0],
-    [15, 10],
-    [30, 0],
-  ],
-}
+// Os mesmos que o servidor aceita na fila (Ritmo.Ranqueados).
+const RITMOS_RANQUEADOS: readonly OpcaoDeRitmo[] = [
+  [1, 0],
+  [3, 0],
+  [3, 2],
+  [5, 0],
+  [10, 0],
+  [15, 10],
+]
 
 export function Inicio() {
   const { eu, dados, sair } = useConta()
+  const { lista } = useAmigos()
   const { tema } = useTema()
+  const pendentes = lista ? lista.recebidos.length + lista.desafios.length : 0
   return (
     <main className="inicio">
       <header>
@@ -70,6 +70,9 @@ export function Inicio() {
               <Link href={`/jogador/${eu}`}>
                 Perfil de <strong>{eu}</strong>
               </Link>
+              <Link href="/amigos">
+                Amigos{pendentes > 0 && <span className="contador">{pendentes}</span>}
+              </Link>
               <Link href="/conta">Conta</Link>
               {dados?.moderador && <Link href="/moderacao">Moderação</Link>}
               <button type="button" className="discreto" onClick={() => void sair().catch(() => undefined)}>
@@ -104,8 +107,7 @@ function NovaPartida() {
 
   async function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
-    const dados = new FormData(evento.currentTarget)
-    const [minutos, incremento] = String(dados.get('ritmo')).split('+').map(Number) as [number, number]
+    const { minutos, incremento, cor } = lerEscolhas(Object.fromEntries(new FormData(evento.currentTarget)))
     setErro(null)
     if (modo === 'ranqueada') {
       setProcurando({ minutos, incremento })
@@ -113,7 +115,7 @@ function NovaPartida() {
     }
     setEnviando(true)
     try {
-      const { id } = await api<{ id: string }>('/partidas', { minutos, incremento, cor: dados.get('cor') || null })
+      const { id } = await api<{ id: string }>('/partidas', { minutos, incremento, cor })
       navegar(`/partida/${id}`)
     } catch (e) {
       setErro((e as Error).message)
@@ -146,44 +148,11 @@ function NovaPartida() {
           Ranqueada
         </button>
         <button type="button" aria-pressed={modo === 'convite'} onClick={() => setModo('convite')}>
-          Com um amigo
+          Por link
         </button>
       </div>
-      <fieldset key={modo}>
-        <legend>Minutos + segundos por lance</legend>
-        <div className="escolhas">
-          {RITMOS[modo].map(([minutos, incremento]) => (
-            <label key={`${minutos}+${incremento}`}>
-              <input
-                type="radio"
-                name="ritmo"
-                value={`${minutos}+${incremento}`}
-                defaultChecked={minutos === 10}
-              />
-              <span>
-                {minutos}+{incremento}
-              </span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      {modo === 'convite' && (
-        <fieldset>
-          <legend>Suas peças</legend>
-          <div className="escolhas">
-            {[
-              ['', 'Sortear'],
-              ['branca', 'Brancas'],
-              ['preta', 'Pretas'],
-            ].map(([valor, nome]) => (
-              <label key={nome}>
-                <input type="radio" name="cor" value={valor} defaultChecked={valor === ''} />
-                <span>{nome}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      )}
+      <EscolhaDeRitmo key={modo} opcoes={modo === 'ranqueada' ? RITMOS_RANQUEADOS : RITMOS_AMISTOSOS} />
+      {modo === 'convite' && <EscolhaDeCor />}
       <p className="nota">
         {modo === 'ranqueada' ? 'Vale rating, com adversário do seu nível.' : 'Partida amistosa por link. Não vale rating.'}
       </p>
