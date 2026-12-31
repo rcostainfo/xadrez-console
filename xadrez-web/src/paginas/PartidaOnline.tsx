@@ -3,24 +3,27 @@ import { Link } from 'wouter'
 import { Adicionar } from '../interface/BotaoDeAmizade'
 import { Denunciar } from '../interface/Denunciar'
 import { FormularioDeConta } from '../interface/FormularioDeConta'
+import { MensagensDaPartida } from '../interface/MensagensDaPartida'
 import { Mesa } from '../interface/Mesa'
 import { Painel } from '../interface/Painel'
 import { Relogio } from '../interface/Relogio'
 import { NOME_COR } from '../jogo/nomes'
 import { adversaria, type Cor, type Lance } from '../jogo/partida'
+import { useAmigos } from '../online/amigos'
 import { useConta } from '../online/conta'
 import {
   comSinal,
   corLocal,
   descreverRitmo,
   escreverLance,
+  FRASES,
   jogadorDe,
   minhaCorEm,
   montarEstado,
   relogioDe,
   type EstadoPublico,
 } from '../online/estado'
-import { usePartidaOnline, type PartidaRecebida } from '../online/usePartidaOnline'
+import { usePartidaOnline, type FraseDita, type PartidaRecebida } from '../online/usePartidaOnline'
 
 type Chamar = ReturnType<typeof usePartidaOnline>['chamar']
 
@@ -38,7 +41,7 @@ export function PartidaOnline({ id }: { id: string }) {
 }
 
 function Conectada({ id, eu }: { id: string; eu: string }) {
-  const { partida, conectado, erroFatal, aviso, chamar } = usePartidaOnline(id)
+  const { partida, dita, conectado, erroFatal, aviso, chamar } = usePartidaOnline(id)
 
   if (erroFatal) {
     return (
@@ -66,7 +69,7 @@ function Conectada({ id, eu }: { id: string; eu: string }) {
   if (!estado.brancas || !estado.pretas) {
     return <Convite partida={estado} eu={eu} conectado={conectado} aviso={aviso} chamar={chamar} />
   }
-  return <EmJogo partida={partida} eu={eu} conectado={conectado} aviso={aviso} chamar={chamar} />
+  return <EmJogo partida={partida} dita={dita} eu={eu} conectado={conectado} aviso={aviso} chamar={chamar} />
 }
 
 interface PropsConvite {
@@ -183,13 +186,14 @@ function LinkDoConvite() {
 
 interface PropsEmJogo {
   partida: PartidaRecebida
+  dita: FraseDita | null
   eu: string
   conectado: boolean
   aviso: string | null
   chamar: Chamar
 }
 
-function EmJogo({ partida: { estado: partida, recebidoEm }, eu, conectado, aviso, chamar }: PropsEmJogo) {
+function EmJogo({ partida: { estado: partida, recebidoEm }, dita, eu, conectado, aviso, chamar }: PropsEmJogo) {
   const [enviado, setEnviado] = useState<{ lance: string; meioLance: number } | null>(null)
   // O lance enviado aparece na hora; assim que o servidor avança, vale o que ele disser.
   const pendente = enviado?.meioLance === partida.lances.length && partida.status === 'emAndamento' ? enviado.lance : null
@@ -200,6 +204,9 @@ function EmJogo({ partida: { estado: partida, recebidoEm }, eu, conectado, aviso
   const minhaVez = emAndamento && minhaCor === estado.vez
   const oferta = partida.ofertaDeEmpate && corLocal(partida.ofertaDeEmpate)
   const relogio = relogioDe(partida)
+  const { lista } = useAmigos()
+  const autor = dita && jogadorDe(partida, corLocal(dita.cor))!.nome
+  const adversario = minhaCor && jogadorDe(partida, adversaria(minhaCor))!.nome
 
   async function jogar(lance: Lance) {
     const texto = escreverLance(lance)
@@ -227,6 +234,11 @@ function EmJogo({ partida: { estado: partida, recebidoEm }, eu, conectado, aviso
             />
           )}
         >
+          {dita && autor && !lista?.bloqueados.includes(autor) && (
+            <p className="largo fala" role="status">
+              <strong>{autor}:</strong> {FRASES.find(([id]) => id === dita.frase)?.[1]}
+            </p>
+          )}
           {emAndamento && minhaCor && (
             <>
               {oferta === minhaCor && <p className="largo">Oferta de empate enviada.</p>}
@@ -266,10 +278,17 @@ function EmJogo({ partida: { estado: partida, recebidoEm }, eu, conectado, aviso
               Nova partida
             </Link>
           )}
-          {!emAndamento && minhaCor && (
+          {adversario && (
+            <MensagensDaPartida
+              adversario={adversario}
+              desabilitado={!conectado}
+              aoDizer={(frase) => void chamar('Dizer', frase)}
+            />
+          )}
+          {!emAndamento && adversario && (
             <>
-              <Adicionar nome={jogadorDe(partida, adversaria(minhaCor))!.nome} className="largo" />
-              <Denunciar partida={partida.id} adversario={jogadorDe(partida, adversaria(minhaCor))!.nome} />
+              <Adicionar nome={adversario} className="largo" />
+              <Denunciar nome={adversario} partida={partida.id} />
             </>
           )}
         </Painel>

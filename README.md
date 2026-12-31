@@ -71,7 +71,8 @@ primeira vez que inicia; `Xadrez.Servidor/Problemas/gerar.mjs` gera outra. Cada 
 problemas, que não entra no ranking.
 
 Amigos aparecem em `/amigos`, com quem está online, e podem se desafiar sem link. Quem está com o site aberto
-mantém uma conexão com `/hub/avisos`, por onde chegam pedidos e desafios.
+mantém uma conexão com `/hub/avisos`, por onde chegam pedidos, desafios e mensagens. Só amigos conversam livremente;
+numa partida contra outra pessoa há apenas frases prontas (`Partidas/Frase.cs`).
 
 Em desenvolvimento, os e-mails (confirmação e nova senha) aparecem no terminal do servidor.
 

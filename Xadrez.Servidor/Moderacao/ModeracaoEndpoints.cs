@@ -1,13 +1,16 @@
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Xadrez.Servidor.Amigos;
 using Xadrez.Servidor.Contas;
 using Xadrez.Servidor.Dados;
 using Xadrez.Servidor.Partidas;
 
 namespace Xadrez.Servidor.Moderacao;
 
-public sealed record NovaDenuncia(string? Partida, MotivoDaDenuncia Motivo, string? Detalhe);
+/// <param name="Partida">Partida em que aconteceu.</param>
+/// <param name="Conversa">Ou o nome de quem mandou as mensagens.</param>
+public sealed record NovaDenuncia(string? Partida, string? Conversa, MotivoDaDenuncia Motivo, string? Detalhe);
 public sealed record Decisao(string? Nome, bool Suspender, string? Motivo);
 public sealed record Reativacao(string? Nome);
 
@@ -21,7 +24,8 @@ public sealed record ResumoDaAnalise(int Partidas, int Lances, double PerdaMedia
     public bool Suspeita => Partidas >= 5 && Lances >= 100 && PerdaMedia <= 15 && Acerto >= 0.65;
 }
 
-public sealed record DenunciaDoCaso(string Partida, string Autor, MotivoDaDenuncia Motivo, string? Detalhe, DateTimeOffset CriadaEm);
+public sealed record DenunciaDoCaso(string? Partida, string Autor, MotivoDaDenuncia Motivo, string? Detalhe,
+    string? Trecho, DateTimeOffset CriadaEm);
 public sealed record Caso(string Nome, DateTimeOffset CriadoEm, ResumoDaAnalise? Analise, bool Suspeita, IReadOnlyList<DenunciaDoCaso> Denuncias);
 public sealed record Suspenso(string Nome, string Motivo, DateTimeOffset Desde);
 public sealed record PainelDaModeracao(IReadOnlyList<Caso> Casos, IReadOnlyList<Suspenso> Suspensos);
@@ -29,6 +33,7 @@ public sealed record PainelDaModeracao(IReadOnlyList<Caso> Casos, IReadOnlyList<
 public static class ModeracaoEndpoints
 {
     private const int DenunciasPorDia = 10;
+    private const int MensagensNoTrecho = 20;
     private static readonly TimeSpan JanelaDaAnalise = TimeSpan.FromDays(30);
 
     public static void MapearModeracao(this IEndpointRouteBuilder app)
@@ -102,11 +107,32 @@ public static class ModeracaoEndpoints
         {
             return Erro($"Escreva até {Denuncia.TamanhoDoDetalhe} caracteres.");
         }
-        PartidaOnline? partida = await db.Partidas.AsNoTracking().SingleOrDefaultAsync(p => p.Id == nova.Partida
-            && (p.BrancasId == eu || p.PretasId == eu) && p.BrancasId != null && p.PretasId != null);
-        if (partida == null)
+        string? acusado;
+        string? trecho = null;
+        if (nova.Conversa != null)
         {
-            return Erro("Você só pode denunciar quem jogou com você.");
+            acusado = (await BuscarAsync(db, nova.Conversa))?.Id;
+            if (acusado == null || !await db.Mensagens.AnyAsync(m => m.AutorId == acusado && m.ParaId == eu))
+            {
+                return Erro("Essa pessoa não mandou mensagens para você.");
+            }
+            if (await db.Denuncias.AnyAsync(d => d.AutorId == eu && d.AcusadoId == acusado && d.PartidaId == null && d.ResolvidaEm == null))
+            {
+                return Erro("Você já denunciou esta conversa. A moderação vai avaliar.");
+            }
+            var ultimas = await db.Mensagens.Entre(eu, acusado).OrderByDescending(m => m.Id).Take(MensagensNoTrecho)
+                .Select(m => new { m.Autor.UserName, m.Texto }).ToListAsync();
+            trecho = string.Join('\n', ultimas.AsEnumerable().Reverse().Select(m => $"{m.UserName}: {m.Texto}"));
+        }
+        else
+        {
+            PartidaOnline? partida = await db.Partidas.AsNoTracking().SingleOrDefaultAsync(p => p.Id == nova.Partida
+                && (p.BrancasId == eu || p.PretasId == eu) && p.BrancasId != null && p.PretasId != null);
+            if (partida == null)
+            {
+                return Erro("Você só pode denunciar quem jogou com você.");
+            }
+            acusado = partida.BrancasId == eu ? partida.PretasId! : partida.BrancasId!;
         }
         DateTimeOffset agora = relogio.GetUtcNow();
         DateTimeOffset ontem = agora - TimeSpan.FromDays(1);
@@ -117,9 +143,10 @@ public static class ModeracaoEndpoints
 
         db.Denuncias.Add(new Denuncia
         {
-            PartidaId = partida.Id,
+            PartidaId = nova.Conversa == null ? nova.Partida : null,
+            Trecho = trecho,
             AutorId = eu,
-            AcusadoId = (partida.BrancasId == eu ? partida.PretasId : partida.BrancasId)!,
+            AcusadoId = acusado,
             Motivo = nova.Motivo,
             Detalhe = detalhe,
             CriadaEm = agora
@@ -166,7 +193,7 @@ public static class ModeracaoEndpoints
         {
             ResumoDaAnalise? analise = analises.GetValueOrDefault(u.Id);
             return new Caso(u.UserName!, u.CriadoEm, analise, analise?.Suspeita == true,
-                [.. porAcusado[u.Id].Select(d => new DenunciaDoCaso(d.PartidaId, d.Autor.UserName!, d.Motivo, d.Detalhe, d.CriadaEm))]);
+                [.. porAcusado[u.Id].Select(d => new DenunciaDoCaso(d.PartidaId, d.Autor.UserName!, d.Motivo, d.Detalhe, d.Trecho, d.CriadaEm))]);
         });
         List<Suspenso> suspensos = await db.Users
             .Where(u => u.SuspensoEm != null && u.ExcluidoEm == null).OrderByDescending(u => u.SuspensoEm)

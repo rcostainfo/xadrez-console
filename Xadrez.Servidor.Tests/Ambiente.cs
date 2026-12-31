@@ -12,6 +12,8 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using Npgsql;
+using Xadrez.Core;
+using Xadrez.Servidor.Amigos;
 using Xadrez.Servidor.Email;
 using Xadrez.Servidor.Partidas;
 
@@ -193,12 +195,14 @@ public sealed class NaFila : IAsyncDisposable
 public sealed class NosAvisos : IAsyncDisposable
 {
     private readonly Channel<bool> _avisos = Channel.CreateUnbounded<bool>();
+    private readonly Channel<MensagemPublica> _mensagens = Channel.CreateUnbounded<MensagemPublica>();
     private readonly HubConnection _conexao;
 
     public NosAvisos(HubConnection conexao)
     {
         _conexao = conexao;
         conexao.On("amigos", () => _avisos.Writer.TryWrite(true));
+        conexao.On<MensagemPublica>("mensagem", m => _mensagens.Writer.TryWrite(m));
     }
 
     public async Task EsperarAsync()
@@ -207,18 +211,32 @@ public sealed class NosAvisos : IAsyncDisposable
         await _avisos.Reader.ReadAsync(limite.Token);
     }
 
+    public async Task<MensagemPublica> MensagemAsync()
+    {
+        using var limite = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        return await _mensagens.Reader.ReadAsync(limite.Token);
+    }
+
     public ValueTask DisposeAsync() => _conexao.DisposeAsync();
 }
 
 public sealed class Mesa : IAsyncDisposable
 {
     private readonly Channel<EstadoPublico> _estados = Channel.CreateUnbounded<EstadoPublico>();
+    private readonly Channel<(Cor, Frase)> _frases = Channel.CreateUnbounded<(Cor, Frase)>();
     private readonly HubConnection _conexao;
 
     public Mesa(HubConnection conexao)
     {
         _conexao = conexao;
         conexao.On<EstadoPublico>("estado", e => _estados.Writer.TryWrite(e));
+        conexao.On<Cor, Frase>("frase", (cor, frase) => _frases.Writer.TryWrite((cor, frase)));
+    }
+
+    public async Task<(Cor, Frase)> FraseAsync()
+    {
+        using var limite = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        return await _frases.Reader.ReadAsync(limite.Token);
     }
 
     public Task ChamarAsync(string metodo, params object[] argumentos) =>

@@ -56,7 +56,7 @@ public sealed class AmigosTests(Ambiente ambiente) : IClassFixture<Ambiente>
         Assert.NotNull(await ErroDe(ana, "aceitar", beto));
 
         Assert.Null(await ErroDe(beto, "aceitar", ana));
-        Assert.Equal(new Amigo(beto.Nome, false, null), Assert.Single((await ListaAsync(ana)).Amigos));
+        Assert.Equal(new Amigo(beto.Nome, false, null, 0), Assert.Single((await ListaAsync(ana)).Amigos));
         ListaDeAmigos doBeto = await ListaAsync(beto);
         Assert.Equal(ana.Nome, Assert.Single(doBeto.Amigos).Nome);
         Assert.Empty(doBeto.Recebidos);

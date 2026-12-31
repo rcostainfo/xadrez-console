@@ -87,7 +87,7 @@ function Listas({ lista: { amigos, recebidos, enviados, bloqueados, desafios } }
         <p>Você ainda não tem amigos aqui. Adicione pelo nome ou pelo perfil de quem jogou com você.</p>
       ) : (
         <ul className="pessoas" aria-label="Seus amigos">
-          {amigos.map(({ nome, online, partida }) => (
+          {amigos.map(({ nome, online, partida, naoLidas }) => (
             <li key={nome}>
               <span className={`presenca ${online ? 'conectado' : ''}`} aria-hidden />
               <Quem nome={nome} detalhe={partida ? 'Jogando agora' : online ? 'Online' : 'Offline'} />
@@ -96,6 +96,9 @@ function Listas({ lista: { amigos, recebidos, enviados, bloqueados, desafios } }
                   Assistir
                 </Link>
               )}
+              <Link href={`/amigos/${nome}`} className="botao conversar" aria-label={`Conversar com ${nome}`}>
+                Conversar{naoLidas > 0 && <span className="contador">{naoLidas}</span>}
+              </Link>
               <Desafiar nome={nome} />
             </li>
           ))}

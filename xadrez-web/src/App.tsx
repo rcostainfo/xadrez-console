@@ -1,9 +1,10 @@
 import { Link, Route, Switch } from 'wouter'
-import { AvisoDeDesafio } from './interface/AvisoDeDesafio'
+import { Avisos } from './interface/Avisos'
 import { ProvedorDeAmigos } from './online/amigos'
 import { ProvedorDeConta } from './online/conta'
 import { Amigos } from './paginas/Amigos'
 import { Analise } from './paginas/Analise'
+import { ComAmigo } from './paginas/ComAmigo'
 import { Conta } from './paginas/Conta'
 import { Inicio } from './paginas/Inicio'
 import { Jogador } from './paginas/Jogador'
@@ -28,6 +29,7 @@ export function App() {
             <Route path="/computador" component={PartidaContraComputador} />
             <Route path="/problemas" component={Problemas} />
             <Route path="/amigos" component={Amigos} />
+            <Route path="/amigos/:nome">{({ nome }) => <ComAmigo key={nome} nome={nome} />}</Route>
             <Route path="/ranking" component={Ranking} />
             <Route path="/conta" component={Conta} />
             <Route path="/esqueci-senha" component={EsqueciSenha} />
@@ -50,7 +52,7 @@ export function App() {
               </main>
             </Route>
           </Switch>
-          <AvisoDeDesafio />
+          <Avisos />
         </ProvedorDeAmigos>
       </ProvedorDeConta>
     </ProvedorDeTema>

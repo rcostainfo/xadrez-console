@@ -51,6 +51,9 @@ public sealed class PartidaHub(GerenciadorDePartidas partidas) : Hub
 
     public Task ReivindicarEmpate() => Alterar((p, eu, agora) => p.ReivindicarEmpate(eu, agora));
 
+    /// <summary>Todos que acompanham recebem "frase", com a cor de quem disse.</summary>
+    public Task Dizer(Frase frase) => partidas.DizerAsync(PartidaId, UsuarioId, frase);
+
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
         if (PartidaAtual is { } id)

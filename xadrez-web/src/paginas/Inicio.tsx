@@ -10,7 +10,7 @@ import {
 import { FormularioDeConta } from '../interface/FormularioDeConta'
 import { SeletorDeTema } from '../interface/SeletorDeTema'
 import { Silhueta } from '../interface/Silhueta'
-import { useAmigos } from '../online/amigos'
+import { contarPendentes, useAmigos } from '../online/amigos'
 import { api } from '../online/api'
 import { useConta } from '../online/conta'
 import { descreverRitmo, desfechoDe, type ResumoDaPartida } from '../online/estado'
@@ -33,7 +33,7 @@ export function Inicio() {
   const { eu, dados, sair } = useConta()
   const { lista } = useAmigos()
   const { tema } = useTema()
-  const pendentes = lista ? lista.recebidos.length + lista.desafios.length : 0
+  const pendentes = lista ? contarPendentes(lista) : 0
   return (
     <main className="inicio">
       <header>

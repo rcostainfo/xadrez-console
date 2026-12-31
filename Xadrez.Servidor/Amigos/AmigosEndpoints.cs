@@ -14,7 +14,8 @@ public sealed record Pessoa(string? Nome);
 public sealed record NovoDesafio(string? Nome, int Minutos, int Incremento, Cor? Cor);
 
 /// <param name="Partida">Partida em andamento, para assistir.</param>
-public sealed record Amigo(string Nome, bool Online, string? Partida);
+/// <param name="NaoLidas">Mensagens dele que eu ainda não vi.</param>
+public sealed record Amigo(string Nome, bool Online, string? Partida, int NaoLidas);
 
 public sealed record DesafioRecebido(string Partida, string De, int InicialMs, int IncrementoMs);
 
@@ -29,18 +30,7 @@ public static class AmigosEndpoints
 
     public static void MapearAmigos(this IEndpointRouteBuilder app)
     {
-        var grupo = app.MapGroup("/api/amigos").RequireAuthorization()
-            .AddEndpointFilter(async (contexto, proximo) =>
-            {
-                try
-                {
-                    return await proximo(contexto);
-                }
-                catch (XadrezException e)
-                {
-                    return Results.Problem(title: e.Message, statusCode: StatusCodes.Status400BadRequest);
-                }
-            });
+        var grupo = app.MapGroup("/api/amigos").RequireAuthorization().ComRecusas();
 
         grupo.MapGet("/", ListarAsync);
         grupo.MapPost("/pedir", PedirAsync);
@@ -82,6 +72,20 @@ public static class AmigosEndpoints
         });
     }
 
+    /// <summary>Responde às regras violadas com a mensagem delas, pronta para mostrar.</summary>
+    internal static RouteGroupBuilder ComRecusas(this RouteGroupBuilder grupo) =>
+        grupo.AddEndpointFilter(async (contexto, proximo) =>
+        {
+            try
+            {
+                return await proximo(contexto);
+            }
+            catch (XadrezException e)
+            {
+                return Results.Problem(title: e.Message, statusCode: StatusCodes.Status400BadRequest);
+            }
+        });
+
     private static async Task<ListaDeAmigos> ListarAsync(ClaimsPrincipal eu, Banco db, Avisos avisos, TimeProvider relogio)
     {
         string meuId = MeuId(eu);
@@ -101,12 +105,17 @@ public static class AmigosEndpoints
             .Where(p => p.Status == StatusDaPartida.EmAndamento && (ids.Contains(p.BrancasId!) || ids.Contains(p.PretasId!)))
             .Select(p => new { p.Id, p.BrancasId, p.PretasId })
             .ToListAsync();
+        Dictionary<string, int> naoLidas = await db.Mensagens
+            .Where(m => m.ParaId == meuId && !m.Lida)
+            .GroupBy(m => m.AutorId)
+            .ToDictionaryAsync(g => g.Key, g => g.Count());
         DateTimeOffset limite = relogio.GetUtcNow() - PartidaOnline.ValidadeDoConvite;
 
         return new ListaDeAmigos(
             [.. amizades.Where(a => a.Aceita)
                 .Select(a => new Amigo(a.Nome, avisos.Online(a.Id),
-                    jogando.Find(p => p.BrancasId == a.Id || p.PretasId == a.Id)?.Id))
+                    jogando.Find(p => p.BrancasId == a.Id || p.PretasId == a.Id)?.Id,
+                    naoLidas.GetValueOrDefault(a.Id)))
                 .OrderByDescending(a => a.Online).ThenBy(a => a.Nome, StringComparer.OrdinalIgnoreCase)],
             [.. amizades.Where(a => !a.Aceita && !a.Minha).Select(a => a.Nome).Order(StringComparer.OrdinalIgnoreCase)],
             [.. amizades.Where(a => !a.Aceita && a.Minha).Select(a => a.Nome).Order(StringComparer.OrdinalIgnoreCase)],
@@ -226,18 +235,18 @@ public static class AmigosEndpoints
         }
     }
 
-    private static Task<Amizade?> AmizadeAsync(Banco db, string a, string b)
+    internal static Task<Amizade?> AmizadeAsync(Banco db, string a, string b)
     {
         var (menor, maior) = Amizade.Par(a, b);
         return db.Amizades.AsNoTracking().SingleOrDefaultAsync(x => x.MenorId == menor && x.MaiorId == maior);
     }
 
-    private static async Task<Usuario> BuscarAsync(Banco db, string? nome)
+    internal static async Task<Usuario> BuscarAsync(Banco db, string? nome)
     {
         string normalizado = (nome ?? "").Trim().ToUpperInvariant();
         return await db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.NormalizedUserName == normalizado && u.ExcluidoEm == null)
             ?? throw new XadrezException("Não existe jogador com esse nome.");
     }
 
-    private static string MeuId(ClaimsPrincipal eu) => eu.FindFirstValue(ClaimTypes.NameIdentifier)!;
+    internal static string MeuId(ClaimsPrincipal eu) => eu.FindFirstValue(ClaimTypes.NameIdentifier)!;
 }
