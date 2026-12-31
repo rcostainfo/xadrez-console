@@ -16,7 +16,7 @@ partial class BancoModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261231002531_Lancamento";
+    public override string LastMigrationId => "20261231124942_Problemas";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -343,6 +343,90 @@ partial class BancoModelSnapshot : ModelSnapshot
                 b.ToTable("Partidas");
             });
 
+        modelBuilder.Entity("Xadrez.Servidor.Problemas.Problema", b =>
+            {
+                b.Property<string>("Id")
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)");
+
+                b.Property<int>("Desvio")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Fen")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("Lances")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("Temas")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<int>("Valor")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.ToTable("Problemas");
+            });
+
+        modelBuilder.Entity("Xadrez.Servidor.Problemas.ProblemaFeito", b =>
+            {
+                b.Property<string>("UsuarioId")
+                    .HasColumnType("text");
+
+                b.Property<string>("ProblemaId")
+                    .HasColumnType("character varying(10)");
+
+                b.Property<bool>("Acertou")
+                    .HasColumnType("boolean");
+
+                b.Property<DateTimeOffset>("FeitoEm")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("UsuarioId", "ProblemaId");
+
+                b.HasIndex("ProblemaId");
+
+                b.ToTable("ProblemasFeitos");
+            });
+
+        modelBuilder.Entity("Xadrez.Servidor.Problemas.Treino", b =>
+            {
+                b.Property<string>("UsuarioId")
+                    .HasColumnType("text");
+
+                b.Property<int>("Acertos")
+                    .HasColumnType("integer");
+
+                b.Property<DateTimeOffset>("AtualizadoEm")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<double>("Desvio")
+                    .HasColumnType("double precision");
+
+                b.Property<int>("Erros")
+                    .HasColumnType("integer");
+
+                b.Property<string>("ProblemaId")
+                    .HasColumnType("character varying(10)");
+
+                b.Property<double>("Valor")
+                    .HasColumnType("double precision");
+
+                b.Property<double>("Volatilidade")
+                    .HasColumnType("double precision");
+
+                b.HasKey("UsuarioId");
+
+                b.HasIndex("ProblemaId");
+
+                b.ToTable("Treinos");
+            });
+
         modelBuilder.Entity("Xadrez.Servidor.Ranking.Rating", b =>
             {
                 b.Property<string>("UsuarioId")
@@ -458,6 +542,36 @@ partial class BancoModelSnapshot : ModelSnapshot
                 b.Navigation("Brancas");
 
                 b.Navigation("Pretas");
+            });
+
+        modelBuilder.Entity("Xadrez.Servidor.Problemas.ProblemaFeito", b =>
+            {
+                b.HasOne("Xadrez.Servidor.Problemas.Problema", null)
+                    .WithMany()
+                    .HasForeignKey("ProblemaId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Xadrez.Servidor.Contas.Usuario", null)
+                    .WithMany()
+                    .HasForeignKey("UsuarioId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Xadrez.Servidor.Problemas.Treino", b =>
+            {
+                b.HasOne("Xadrez.Servidor.Problemas.Problema", "Problema")
+                    .WithMany()
+                    .HasForeignKey("ProblemaId");
+
+                b.HasOne("Xadrez.Servidor.Contas.Usuario", null)
+                    .WithOne()
+                    .HasForeignKey("Xadrez.Servidor.Problemas.Treino", "UsuarioId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Problema");
             });
 
         modelBuilder.Entity("Xadrez.Servidor.Ranking.Rating", b =>

@@ -9,6 +9,7 @@ import { Moderacao } from './paginas/Moderacao'
 import { PartidaContraComputador } from './paginas/PartidaContraComputador'
 import { PartidaLocal } from './paginas/PartidaLocal'
 import { PartidaOnline } from './paginas/PartidaOnline'
+import { Problemas } from './paginas/Problemas'
 import { Ranking } from './paginas/Ranking'
 import { Privacidade, Regras } from './paginas/Textos'
 import { ProvedorDeTema } from './temas'
@@ -21,6 +22,7 @@ export function App() {
           <Route path="/" component={Inicio} />
           <Route path="/local" component={PartidaLocal} />
           <Route path="/computador" component={PartidaContraComputador} />
+          <Route path="/problemas" component={Problemas} />
           <Route path="/ranking" component={Ranking} />
           <Route path="/conta" component={Conta} />
           <Route path="/esqueci-senha" component={EsqueciSenha} />

@@ -11,6 +11,7 @@ using Xadrez.Servidor.Email;
 using Xadrez.Servidor.Fila;
 using Xadrez.Servidor.Moderacao;
 using Xadrez.Servidor.Partidas;
+using Xadrez.Servidor.Problemas;
 using Xadrez.Servidor.Ranking;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -130,6 +131,7 @@ app.UseRateLimiter();
 app.MapearContas();
 app.MapearPartidas();
 app.MapearRanking();
+app.MapearProblemas();
 app.MapearModeracao();
 app.MapGet("/api/site", (OpcoesDoSite site, ICarteiro carteiro) => new { site.Contato, EnviaEmail = carteiro.Ativo });
 app.MapHealthChecks("/saude");

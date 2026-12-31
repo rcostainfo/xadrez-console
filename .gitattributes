@@ -2,6 +2,7 @@
 
 # Arquivos de terceiros, mantidos byte a byte.
 xadrez-web/public/stockfish/** -text
+*.gz binary
 
 # Rodam em Linux, mesmo quando o repositório é clonado no Windows.
 *.sh text eol=lf

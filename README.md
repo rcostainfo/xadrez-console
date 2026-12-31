@@ -65,6 +65,11 @@ O mesmo Stockfish analisa as partidas terminadas, em `/analise`. A análise roda
 o servidor só entrega os lances, e nunca os de uma partida em andamento. Os lances são classificados pela
 chance de vitória que custaram (5, 10 e 15 pontos: imprecisão, erro e erro grave).
 
+Os problemas de tática vêm do [banco aberto do Lichess](https://database.lichess.org/#puzzles), em domínio
+público (CC0). O servidor traz uma amostra de cerca de 9 mil, de todas as dificuldades, e a grava no banco na
+primeira vez que inicia; `Xadrez.Servidor/Problemas/gerar.mjs` gera outra. Cada conta tem um rating de
+problemas, que não entra no ranking.
+
 Em desenvolvimento, os e-mails (confirmação e nova senha) aparecem no terminal do servidor.
 
 O visual de cada tema fica em `xadrez-web/src/temas`: para criar outro, basta
