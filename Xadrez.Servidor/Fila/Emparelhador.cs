@@ -29,6 +29,7 @@ public sealed class Emparelhador(
         Forca forca;
         await using (Banco db = await banco.CreateDbContextAsync(saiu))
         {
+            (await db.Users.AsNoTracking().SingleAsync(u => u.Id == usuarioId, saiu)).ExigirLiberado();
             bool jogando = await db.Partidas.AnyAsync(p => p.Status == StatusDaPartida.EmAndamento
                 && (p.BrancasId == usuarioId || p.PretasId == usuarioId), saiu);
             if (jogando)

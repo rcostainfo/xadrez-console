@@ -32,7 +32,7 @@ const RITMOS: Record<Modo, [minutos: number, incremento: number][]> = {
 }
 
 export function Inicio() {
-  const { eu, sair } = useConta()
+  const { eu, dados, sair } = useConta()
   const { tema } = useTema()
   return (
     <main className="inicio">
@@ -67,12 +67,18 @@ export function Inicio() {
               <Link href={`/jogador/${eu}`}>
                 Perfil de <strong>{eu}</strong>
               </Link>
+              <Link href="/conta">Conta</Link>
+              {dados?.moderador && <Link href="/moderacao">Moderação</Link>}
               <button type="button" className="discreto" onClick={() => void sair().catch(() => undefined)}>
                 Sair
               </button>
             </p>
           </>
         )}
+        <p className="rodape">
+          <Link href="/regras">Regras</Link>
+          <Link href="/privacidade">Privacidade</Link>
+        </p>
       </div>
     </main>
   )

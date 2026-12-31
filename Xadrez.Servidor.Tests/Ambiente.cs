@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using Npgsql;
+using Xadrez.Servidor.Email;
 using Xadrez.Servidor.Partidas;
 
 namespace Xadrez.Servidor.Tests;
@@ -29,6 +30,8 @@ public sealed class Ambiente : IAsyncLifetime
     private readonly string _banco = $"xadrez_teste_{Guid.NewGuid():N}";
 
     public FakeTimeProvider Relogio { get; } = new(DateTimeOffset.UtcNow);
+
+    public CaixaDeEntrada Emails { get; } = new();
 
     public WebApplicationFactory<Program> Servidor { get; private set; } = null!;
 
@@ -66,7 +69,7 @@ public sealed class Ambiente : IAsyncLifetime
         {
             b.UseSetting("ConnectionStrings:Banco", conexao.ConnectionString);
             b.UseSetting("Limites:ContaPorMinuto", "1000");
-            b.ConfigureTestServices(s => s.AddSingleton<TimeProvider>(Relogio));
+            b.ConfigureTestServices(s => s.AddSingleton<TimeProvider>(Relogio).AddSingleton<ICarteiro>(Emails));
         });
     }
 
@@ -77,6 +80,34 @@ public sealed class Ambiente : IAsyncLifetime
         await using var comando = new NpgsqlCommand(sql, conexao);
         await comando.ExecuteNonQueryAsync();
     }
+}
+
+/// <summary>Guarda as mensagens em vez de enviar.</summary>
+public sealed class CaixaDeEntrada : ICarteiro
+{
+    private readonly Channel<(string Para, string Texto)> _mensagens = Channel.CreateUnbounded<(string, string)>();
+
+    public bool Ativo => true;
+
+    public Task EnviarAsync(string para, string assunto, string texto) => _mensagens.Writer.WriteAsync((para, texto)).AsTask();
+
+    /// <summary>Espera a próxima mensagem para o endereço e devolve os dados do link dela.</summary>
+    public async Task<Dictionary<string, string>> LinkParaAsync(string email)
+    {
+        using var limite = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        await foreach (var (para, texto) in _mensagens.Reader.ReadAllAsync(limite.Token))
+        {
+            if (para == email)
+            {
+                string link = texto.Split('\n').Single(l => l.StartsWith("http", StringComparison.Ordinal)).Trim();
+                return link.Split('#')[1].Split('&').Select(p => p.Split('=', 2))
+                    .ToDictionary(p => p[0], p => Uri.UnescapeDataString(p[1]));
+            }
+        }
+        throw new InvalidOperationException();
+    }
+
+    public bool Vazia => _mensagens.Reader.Count == 0;
 }
 
 /// <summary>Um navegador: cookies próprios, chamadas à API e conexões em tempo real.</summary>

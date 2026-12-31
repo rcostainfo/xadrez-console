@@ -31,7 +31,8 @@ public static class RankingEndpoints
             }
             DateTimeOffset limite = relogio.GetUtcNow() - Inatividade;
             var lideres = await db.Ratings.AsNoTracking()
-                .Where(r => r.Categoria == escolhida && r.Desvio <= Forca.DesvioProvisorio && r.AtualizadoEm > limite)
+                .Where(r => r.Categoria == escolhida && r.Desvio <= Forca.DesvioProvisorio && r.AtualizadoEm > limite
+                    && r.Usuario.SuspensoEm == null)
                 .OrderByDescending(r => r.Valor).ThenBy(r => r.UsuarioId)
                 .Take(100)
                 .Select(r => new { r.Usuario.UserName, r.Valor, r.Vitorias, r.Empates, r.Derrotas })
@@ -44,7 +45,7 @@ public static class RankingEndpoints
         {
             string normalizado = nome.ToUpperInvariant();
             var usuario = await db.Users.AsNoTracking()
-                .Where(u => u.NormalizedUserName == normalizado)
+                .Where(u => u.NormalizedUserName == normalizado && u.ExcluidoEm == null)
                 .Select(u => new { u.Id, u.UserName, u.CriadoEm })
                 .SingleOrDefaultAsync();
             if (usuario == null)

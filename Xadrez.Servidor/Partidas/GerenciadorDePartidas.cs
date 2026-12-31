@@ -46,6 +46,7 @@ public sealed class GerenciadorDePartidas(
         }
 
         Usuario criador = await db.Users.SingleAsync(u => u.Id == usuarioId);
+        criador.ExigirLiberado();
         var partida = PartidaOnline.Criar(criador, cor, inicial, incremento, agora);
         db.Partidas.Add(partida);
         await db.SaveChangesAsync();
@@ -56,8 +57,12 @@ public sealed class GerenciadorDePartidas(
     {
         await using Banco db = await banco.CreateDbContextAsync();
         Categoria categoria = Categorias.De(inicial, incremento);
-        async Task<(Usuario, int)> Jogador(string id) => (await db.Users.SingleAsync(u => u.Id == id),
-            Rating.Arredondar((await db.ForcaDeAsync(id, categoria)).Valor));
+        async Task<(Usuario, int)> Jogador(string id)
+        {
+            Usuario usuario = await db.Users.SingleAsync(u => u.Id == id);
+            usuario.ExigirLiberado();
+            return (usuario, Rating.Arredondar((await db.ForcaDeAsync(id, categoria)).Valor));
+        }
 
         var partida = PartidaOnline.CriarRanqueada(await Jogador(brancasId), await Jogador(pretasId),
             inicial, incremento, relogio.GetUtcNow());
@@ -77,6 +82,7 @@ public sealed class GerenciadorDePartidas(
     {
         await using Banco db = await banco.CreateDbContextAsync();
         Usuario usuario = await db.Users.AsNoTracking().SingleAsync(u => u.Id == usuarioId);
+        usuario.ExigirLiberado();
         await AlterarAsync(id, (partida, agora) => partida.Entrar(usuario, agora));
     }
 

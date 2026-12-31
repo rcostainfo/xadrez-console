@@ -8,6 +8,7 @@ public sealed partial class ValidadorDeNome : IUserValidator<Usuario>
 {
     public Task<IdentityResult> ValidateAsync(UserManager<Usuario> manager, Usuario user) =>
         Task.FromResult(Formato().IsMatch(user.UserName ?? "")
+            && !user.UserName!.StartsWith(Usuario.PrefixoDeExcluido, StringComparison.OrdinalIgnoreCase)
             ? IdentityResult.Success
             : IdentityResult.Failed(manager.ErrorDescriber.InvalidUserName(user.UserName)));
 
