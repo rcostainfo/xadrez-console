@@ -1,17 +1,8 @@
 import { CanvasTexture, SRGBColorSpace } from 'three'
-import type { Madeira, Tema } from '../temas/tema'
+import type { Superficie, Tema } from '../temas/tema'
+import { sorteador } from './sorteio'
 
 export const LADO_TABULEIRO = 9
-
-/** Gerador pseudoaleatório com semente, para o tabuleiro sair sempre igual. */
-function sorteador(semente: number) {
-  return () => {
-    semente = (semente + 0x6d2b79f5) | 0
-    let t = Math.imul(semente ^ (semente >>> 15), 1 | semente)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
 
 /** Pinta casas, moldura e coordenadas numa única textura vista de cima (brancas embaixo). */
 export function criarTexturaTabuleiro({ tabuleiro }: Tema): CanvasTexture {
@@ -23,33 +14,23 @@ export function criarTexturaTabuleiro({ tabuleiro }: Tema): CanvasTexture {
   const ctx = tela.getContext('2d')!
   const sorteio = sorteador(7)
 
-  function madeira({ base, veio }: Madeira, x: number, y: number, l: number, a: number) {
+  function pintar({ base, detalhe }: Superficie, x: number, y: number, l: number, a: number) {
     ctx.save()
     ctx.beginPath()
     ctx.rect(x, y, l, a)
     ctx.clip()
     ctx.fillStyle = base
     ctx.fillRect(x, y, l, a)
-    ctx.strokeStyle = veio
-    const onda = 4 + sorteio() * 10
-    const fase = sorteio() * 6
-    for (let py = y - 20; py < y + a + 20; py += 3 + sorteio() * 9) {
-      ctx.globalAlpha = 0.06 + sorteio() * 0.2
-      ctx.lineWidth = 0.8 + sorteio() * 2.4
-      ctx.beginPath()
-      for (let px = 0; px <= l; px += l / 12) {
-        ctx.lineTo(x + px, py + Math.sin((px / l) * 3 + fase) * onda)
-      }
-      ctx.stroke()
-    }
+    ctx.strokeStyle = ctx.fillStyle = detalhe
+    ACABAMENTOS[tabuleiro.acabamento](ctx, sorteio, x, y, l, a)
     ctx.restore()
   }
 
-  madeira(tabuleiro.moldura, 0, 0, tamanho, tamanho)
+  pintar(tabuleiro.moldura, 0, 0, tamanho, tamanho)
   for (let linha = 0; linha < 8; linha++) {
     for (let coluna = 0; coluna < 8; coluna++) {
       const cor = (linha + coluna) % 2 === 0 ? tabuleiro.clara : tabuleiro.escura
-      madeira(cor, borda + coluna * u, borda + linha * u, u, u)
+      pintar(cor, borda + coluna * u, borda + linha * u, u, u)
     }
   }
   ctx.strokeStyle = tabuleiro.letras
@@ -77,4 +58,64 @@ export function criarTexturaTabuleiro({ tabuleiro }: Tema): CanvasTexture {
   textura.colorSpace = SRGBColorSpace
   textura.anisotropy = 8
   return textura
+}
+
+type Acabamento = (
+  ctx: CanvasRenderingContext2D,
+  sorteio: () => number,
+  x: number,
+  y: number,
+  l: number,
+  a: number,
+) => void
+
+/** Detalhes desenhados sobre a cor de base, já recortados na área da casa. */
+const ACABAMENTOS: Record<Tema['tabuleiro']['acabamento'], Acabamento> = {
+  madeira(ctx, sorteio, x, y, l, a) {
+    const onda = 4 + sorteio() * 10
+    const fase = sorteio() * 6
+    for (let py = y - 20; py < y + a + 20; py += 3 + sorteio() * 9) {
+      ctx.globalAlpha = 0.06 + sorteio() * 0.2
+      ctx.lineWidth = 0.8 + sorteio() * 2.4
+      ctx.beginPath()
+      for (let px = 0; px <= l; px += l / 12) {
+        ctx.lineTo(x + px, py + Math.sin((px / l) * 3 + fase) * onda)
+      }
+      ctx.stroke()
+    }
+  },
+
+  pedra(ctx, sorteio, x, y, l, a) {
+    for (let i = 0; i < (l * a) / 90; i++) {
+      ctx.globalAlpha = 0.05 + sorteio() * 0.16
+      const raio = 0.8 + sorteio() ** 3 * 7
+      ctx.beginPath()
+      ctx.ellipse(x + sorteio() * l, y + sorteio() * a, raio, raio * 0.7, sorteio() * 3, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    // Uma rachadura e o rejunte em volta da laje.
+    ctx.globalAlpha = 0.4
+    ctx.lineWidth = 1.6
+    ctx.beginPath()
+    let [px, py] = [x + sorteio() * l, y]
+    for (let i = 0; i < 7; i++) {
+      ctx.lineTo(px, py)
+      px += (sorteio() - 0.5) * 50
+      py += sorteio() * 30
+    }
+    ctx.stroke()
+    ctx.globalAlpha = 0.75
+    ctx.lineWidth = 7
+    ctx.strokeRect(x, y, l, a)
+  },
+
+  painel(ctx, _sorteio, x, y, l, a) {
+    const margem = 13
+    ctx.globalAlpha = 0.55
+    ctx.lineWidth = 2.5
+    ctx.strokeRect(x + margem, y + margem, l - 2 * margem, a - 2 * margem)
+    ctx.globalAlpha = 0.9
+    ctx.lineWidth = 3
+    ctx.strokeRect(x, y, l, a)
+  },
 }

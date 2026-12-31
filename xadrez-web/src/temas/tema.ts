@@ -1,9 +1,10 @@
 import type { TipoPeca } from '../jogo/partida'
 import type { Forma } from './formas'
 
-export interface Madeira {
+/** Cor principal de uma superfície e a dos seus detalhes: veios, manchas ou linhas. */
+export interface Superficie {
   base: string
-  veio: string
+  detalhe: string
 }
 
 export interface MaterialPeca {
@@ -11,6 +12,23 @@ export interface MaterialPeca {
   rugosidade: number
   metal: number
   verniz: number
+  /** Luz própria da peça. */
+  brilho?: { cor: string; intensidade: number }
+  /** Cores da silhueta plana, usada no tabuleiro 2D e no painel. */
+  plano: { cor: string; contorno: string }
+}
+
+/** Cores da interface em volta do tabuleiro; cada uma vira uma variável de estilo.css. */
+export interface CoresDaInterface {
+  fundo: string
+  painel: string
+  elevado: string
+  linha: string
+  texto: string
+  suave: string
+  destaque: string
+  /** Texto sobre a cor de destaque. */
+  sobreDestaque: string
 }
 
 /** Tudo o que muda de um tema para outro. A lógica do jogo não conhece nada disto. */
@@ -19,9 +37,15 @@ export interface Tema {
   nome: string
   formas: Record<TipoPeca, Forma>
   pecas: { w: MaterialPeca; b: MaterialPeca }
-  tabuleiro: { clara: Madeira; escura: Madeira; moldura: Madeira; letras: string }
-  mesa: string
-  fundo: string
+  tabuleiro: {
+    acabamento: 'madeira' | 'pedra' | 'painel'
+    clara: Superficie
+    escura: Superficie
+    moldura: Superficie
+    letras: string
+  }
+  cenario: { tipo: 'mesa' | 'castelo' | 'espaco'; mesa: string }
+  interface: CoresDaInterface
   marcas: { destino: string; selecao: string; ultimo: string; xeque: string }
   luz: { ambiente: number; principal: number; cor: string }
 }

@@ -15,7 +15,7 @@ e está evoluindo para servir de base a um site de xadrez 3D com ranking.
 | `xadrez-console` | Jogo no terminal |
 | `Xadrez.Servidor` | Contas, convites, fila, rating, relógio e partidas em tempo real (ASP.NET Core, SignalR, PostgreSQL) |
 | `Xadrez.Servidor.Tests` | Testes do servidor; precisam do banco no ar |
-| `xadrez-web` | Site com tabuleiro 3D (React + Three.js): partida local e online |
+| `xadrez-web` | Site com tabuleiro 3D e temas (React + Three.js): partida local e online |
 
 ## Como usar
 
@@ -57,4 +57,5 @@ As partidas da fila valem rating (Glicko-2), separado em bullet, blitz e rápida
 estimada; os convites por link são amistosos. Um jogador entra na tabela quando seu rating deixa de
 ser provisório.
 
-O visual de cada tema fica em `xadrez-web/src/temas`: para criar outro, basta um novo objeto `Tema`.
+O visual de cada tema fica em `xadrez-web/src/temas`: para criar outro, basta
+um novo objeto `Tema` incluído na lista `TEMAS`. Os testes conferem o contraste e as medidas das peças.
