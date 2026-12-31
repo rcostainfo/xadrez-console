@@ -43,13 +43,16 @@ export function Inicio() {
           ))}
         </div>
         <h1>Xadrez 3D</h1>
-        <p>Suba no ranking, chame um amigo por link ou jogue a dois neste aparelho.</p>
+        <p>Suba no ranking, chame um amigo por link ou treine contra o computador.</p>
         <div className="atalhos">
           <Link href="/ranking" className="botao">
             Ver ranking
           </Link>
+          <Link href="/computador" className="botao">
+            Jogar contra o computador
+          </Link>
           <Link href="/local" className="botao">
-            Jogar neste aparelho
+            Dois no mesmo aparelho
           </Link>
         </div>
         <SeletorDeTema />

@@ -57,5 +57,12 @@ As partidas da fila valem rating (Glicko-2), separado em bullet, blitz e rápida
 estimada; os convites por link são amistosos. Um jogador entra na tabela quando seu rating deixa de
 ser provisório.
 
+Contra o computador, o adversário é o [Stockfish.js 19](https://github.com/nmrugg/stockfish.js), que roda
+no navegador e não precisa do servidor. Os arquivos ficam em `xadrez-web/public/stockfish`.
+
 O visual de cada tema fica em `xadrez-web/src/temas`: para criar outro, basta
 um novo objeto `Tema` incluído na lista `TEMAS`. Os testes conferem o contraste e as medidas das peças.
+
+## Licença
+
+GNU GPL v3 (veja `LICENSE`), a mesma do Stockfish, incluído no site.
