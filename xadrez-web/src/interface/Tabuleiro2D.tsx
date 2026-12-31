@@ -1,6 +1,6 @@
 import { useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import type { PropsTabuleiro } from '../cena/Cena3D'
-import type { Casa, Lance } from '../jogo/partida'
+import { reiDerrotado, type Casa, type Lance } from '../jogo/partida'
 import { NOME_COR, NOME_PECA } from '../jogo/nomes'
 import { Silhueta } from './Silhueta'
 
@@ -19,6 +19,8 @@ export function Tabuleiro2D({ estado, tema, lado, selecionada, destinos, sugesta
     const n = lado === 'w' ? i : 63 - i
     return `${'abcdefgh'[n % 8]}${8 - Math.floor(n / 8)}` as Casa
   })
+
+  const derrotado = reiDerrotado(estado)
 
   function navegar(evento: KeyboardEvent) {
     const seta = SETAS[evento.key]
@@ -48,6 +50,7 @@ export function Tabuleiro2D({ estado, tema, lado, selecionada, destinos, sugesta
             (i + Math.floor(i / 8)) % 2 === 0 ? 'clara' : 'escura',
             (casa === estado.ultimo?.origem || casa === estado.ultimo?.destino) && 'ultima',
             casa === estado.reiEmXeque && 'xeque',
+            peca && peca.id === derrotado?.id && 'derrotado',
             casa === selecionada && 'selecionada',
             destino && (destino.captura ? 'captura' : 'destino'),
           ]

@@ -1,5 +1,6 @@
 import {
   BoxGeometry,
+  ConeGeometry,
   ExtrudeGeometry,
   LatheGeometry,
   Shape,
@@ -10,6 +11,9 @@ import {
 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Forma } from '../temas/formas'
+
+/** O contorno do cavalo aponta para +x; quase de perfil ele fica reconhecível dos dois lados. */
+export const GIRO_DA_PECA = Math.PI * 0.12
 
 /**
  * Volume invisível que recebe o clique. Acompanha o contorno da peça, para não cobrir a casa
@@ -26,9 +30,10 @@ export function criarGeometriaDeClique(forma: Forma): BufferGeometry {
 
 /** Junta todas as partes da peça em uma geometria só, para desenhá-la de uma vez. */
 export function criarGeometria(forma: Forma): BufferGeometry {
-  const partes: BufferGeometry[] = [
-    new LatheGeometry(forma.perfil.map(([x, y]) => new Vector2(x, y)), forma.facetas ?? 40),
-  ]
+  const corpo = new LatheGeometry(forma.perfil.map(([x, y]) => new Vector2(x, y)), forma.facetas ?? 40)
+  // Desfaz o giro da peça, para as faces ficarem paralelas às casas.
+  if (forma.facetas === 4) corpo.rotateY(Math.PI / 4 - GIRO_DA_PECA)
+  const partes: BufferGeometry[] = [corpo]
 
   if (forma.contorno) {
     const espessura = 0.16
@@ -64,6 +69,16 @@ export function criarGeometria(forma: Forma): BufferGeometry {
       const angulo = (i / quantidade) * Math.PI * 2
       partes.push(
         new SphereGeometry(raio, 12, 8).translate(Math.cos(angulo) * distancia, y, Math.sin(angulo) * distancia),
+      )
+    }
+  }
+
+  if (forma.pontas) {
+    const { raio, distancia, y, altura, quantidade } = forma.pontas
+    for (let i = 0; i < quantidade; i++) {
+      const angulo = (i / quantidade) * Math.PI * 2
+      partes.push(
+        new ConeGeometry(raio, altura, 5).translate(Math.cos(angulo) * distancia, y + altura / 2, Math.sin(angulo) * distancia),
       )
     }
   }

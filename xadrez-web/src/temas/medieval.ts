@@ -174,4 +174,5 @@ export const medieval: Tema = {
   },
   marcas: { destino: '#2f62c4', selecao: '#3f78e0', ultimo: '#f0b429', xeque: '#dc3522' },
   luz: { ambiente: 0.5, principal: 2.2, cor: '#ffd9a3' },
+  som: { tom: 130, onda: 'sine', cauda: 0.07, estalo: 1 },
 }

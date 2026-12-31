@@ -83,6 +83,7 @@ Em desenvolvimento, os e-mails (confirmação e nova senha) aparecem no terminal
 
 O visual de cada tema fica em `xadrez-web/src/temas`: para criar outro, basta
 um novo objeto `Tema` incluído na lista `TEMAS`. Os testes conferem o contraste e as medidas das peças.
+Os sons são gerados pelo navegador (`xadrez-web/src/jogo/sons.ts`), com um timbre para cada tema.
 
 ## Moderação
 

@@ -118,4 +118,58 @@ const ACABAMENTOS: Record<Tema['tabuleiro']['acabamento'], Acabamento> = {
     ctx.lineWidth = 3
     ctx.strokeRect(x, y, l, a)
   },
+
+  gelo(ctx, sorteio, x, y, l, a) {
+    // Neve fina presa no gelo.
+    for (let i = 0; i < 90; i++) {
+      ctx.globalAlpha = 0.05 + sorteio() * 0.14
+      ctx.beginPath()
+      ctx.arc(x + sorteio() * l, y + sorteio() * a, 0.6 + sorteio() ** 2 * 6, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    // Trincas que saem da borda e se dividem.
+    for (let i = 0; i < 2; i++) {
+      let [px, py, rumo] = [x + sorteio() * l, y + (i ? a : 0), (i ? -1 : 1) * (0.9 + sorteio() * 1.3)]
+      ctx.globalAlpha = 0.3 + sorteio() * 0.2
+      for (let passo = 0; passo < 6; passo++) {
+        ctx.lineWidth = 2.6 - passo * 0.35
+        ctx.beginPath()
+        ctx.moveTo(px, py)
+        rumo += (sorteio() - 0.5) * 0.9
+        px += Math.cos(rumo) * l * 0.13
+        py += Math.sin(rumo) * a * 0.13
+        ctx.lineTo(px, py)
+        ctx.lineTo(px + Math.cos(rumo + 0.8) * l * 0.07, py + Math.sin(rumo + 0.8) * a * 0.07)
+        ctx.stroke()
+      }
+    }
+    ctx.globalAlpha = 0.5
+    ctx.lineWidth = 4
+    ctx.strokeRect(x, y, l, a)
+  },
+
+  circuito(ctx, sorteio, x, y, l, a) {
+    // Trilhas que saem da borda, dobram uma vez e acabam num ponto de solda.
+    ctx.lineWidth = 2.4
+    for (let i = 0; i < 5; i++) {
+      const [inicio, reto, desvio] = [l * (0.14 + i * 0.18), a * (0.08 + sorteio() * 0.16), (sorteio() - 0.5) * l * 0.16]
+      const deBaixo = sorteio() < 0.5
+      const em = (py: number) => (deBaixo ? y + a - py : y + py)
+      const fim = reto + Math.abs(desvio) + a * 0.07
+      ctx.globalAlpha = 0.28
+      ctx.beginPath()
+      ctx.moveTo(x + inicio, em(0))
+      ctx.lineTo(x + inicio, em(reto))
+      ctx.lineTo(x + inicio + desvio, em(reto + Math.abs(desvio)))
+      ctx.lineTo(x + inicio + desvio, em(fim))
+      ctx.stroke()
+      ctx.globalAlpha = 0.45
+      ctx.beginPath()
+      ctx.arc(x + inicio + desvio, em(fim), 5, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    ctx.globalAlpha = 0.8
+    ctx.lineWidth = 3
+    ctx.strokeRect(x, y, l, a)
+  },
 }
