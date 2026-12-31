@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Xadrez.Core;
 using Xadrez.Servidor.Dados;
 using Xadrez.Servidor.Partidas;
+using Xadrez.Servidor.Problemas;
 
 namespace Xadrez.Servidor.Ranking;
 
@@ -13,8 +14,9 @@ public sealed record RatingPublico(Categoria Categoria, int Valor, bool Provisor
 public sealed record PartidaDoPerfil(string Id, string Adversario, Cor Cor, Categoria Categoria, bool Ranqueada,
     Resultado Resultado, int? Variacao, DateTimeOffset TerminadaEm);
 
+/// <param name="Problemas">null para quem nunca respondeu a um.</param>
 public sealed record Perfil(string Nome, DateTimeOffset CriadoEm, IReadOnlyList<RatingPublico> Ratings,
-    IReadOnlyList<PartidaDoPerfil> Partidas);
+    RatingDeProblemas? Problemas, IReadOnlyList<PartidaDoPerfil> Partidas);
 
 public static class RankingEndpoints
 {
@@ -55,6 +57,8 @@ public static class RankingEndpoints
 
             List<Rating> ratings = await db.Ratings.AsNoTracking()
                 .Where(r => r.UsuarioId == usuario.Id).ToListAsync();
+            Treino? treino = await db.Treinos.AsNoTracking()
+                .SingleOrDefaultAsync(t => t.UsuarioId == usuario.Id && t.Acertos + t.Erros > 0);
             List<PartidaOnline> partidas = await db.Partidas.AsNoTracking()
                 .Include(p => p.Brancas).Include(p => p.Pretas)
                 .Where(p => p.Status == StatusDaPartida.Terminada
@@ -68,6 +72,7 @@ public static class RankingEndpoints
                 usuario.CriadoEm,
                 [.. ratings.OrderBy(r => r.Categoria).Select(r => new RatingPublico(r.Categoria,
                     Rating.Arredondar(r.Valor), r.Forca.Provisoria, r.Vitorias, r.Empates, r.Derrotas))],
+                treino == null ? null : RatingDeProblemas.De(treino),
                 [.. partidas.Select(p =>
                 {
                     Cor cor = p.CorDe(usuario.Id)!.Value;

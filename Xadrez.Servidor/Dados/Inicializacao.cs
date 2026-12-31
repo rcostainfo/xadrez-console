@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Xadrez.Servidor.Partidas;
+using Xadrez.Servidor.Problemas;
 
 namespace Xadrez.Servidor.Dados;
 
@@ -11,6 +12,7 @@ public sealed class Inicializacao(IDbContextFactory<Banco> banco, GerenciadorDeP
         await using (Banco db = await banco.CreateDbContextAsync(cancelamento))
         {
             await db.Database.MigrateAsync(cancelamento);
+            await Acervo.CarregarAsync(db, cancelamento);
         }
         await partidas.RetomarAsync(cancelamento);
     }

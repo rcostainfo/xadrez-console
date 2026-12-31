@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Xadrez.Servidor.Contas;
 using Xadrez.Servidor.Moderacao;
 using Xadrez.Servidor.Partidas;
+using Xadrez.Servidor.Problemas;
 using Xadrez.Servidor.Ranking;
 
 namespace Xadrez.Servidor.Dados;
@@ -13,6 +14,9 @@ public sealed class Banco(DbContextOptions<Banco> opcoes) : IdentityUserContext<
     public DbSet<Rating> Ratings => Set<Rating>();
     public DbSet<Denuncia> Denuncias => Set<Denuncia>();
     public DbSet<Analise> Analises => Set<Analise>();
+    public DbSet<Problema> Problemas => Set<Problema>();
+    public DbSet<Treino> Treinos => Set<Treino>();
+    public DbSet<ProblemaFeito> ProblemasFeitos => Set<ProblemaFeito>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -55,6 +59,26 @@ public sealed class Banco(DbContextOptions<Banco> opcoes) : IdentityUserContext<
         {
             a.HasKey(x => x.PartidaId);
             a.HasOne<PartidaOnline>().WithOne().HasForeignKey<Analise>(x => x.PartidaId);
+        });
+
+        builder.Entity<Problema>(p =>
+        {
+            p.Property(x => x.Id).HasMaxLength(10);
+            p.Property(x => x.Fen).HasMaxLength(100);
+        });
+
+        builder.Entity<Treino>(t =>
+        {
+            t.HasKey(x => x.UsuarioId);
+            t.HasOne<Usuario>().WithOne().HasForeignKey<Treino>(x => x.UsuarioId);
+            t.HasOne(x => x.Problema).WithMany().HasForeignKey(x => x.ProblemaId);
+        });
+
+        builder.Entity<ProblemaFeito>(f =>
+        {
+            f.HasKey(x => new { x.UsuarioId, x.ProblemaId });
+            f.HasOne<Usuario>().WithMany().HasForeignKey(x => x.UsuarioId);
+            f.HasOne<Problema>().WithMany().HasForeignKey(x => x.ProblemaId);
         });
     }
 }

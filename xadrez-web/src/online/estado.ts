@@ -56,10 +56,19 @@ export interface LinhaDoRanking {
   derrotas: number
 }
 
+/** Existe à parte do ranking: conta só contra os problemas. */
+export interface RatingDeProblemas {
+  valor: number
+  provisorio: boolean
+  acertos: number
+  erros: number
+}
+
 export interface Perfil {
   nome: string
   criadoEm: string
   ratings: (Omit<LinhaDoRanking, 'nome'> & { categoria: Categoria; provisorio: boolean })[]
+  problemas: RatingDeProblemas | null
   partidas: {
     id: string
     adversario: string

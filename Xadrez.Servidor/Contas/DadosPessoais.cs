@@ -44,6 +44,13 @@ public sealed class DadosPessoais(IDbContextFactory<Banco> banco, GerenciadorDeP
                 .ToListAsync(),
             DenunciasFeitas = await db.Denuncias.Where(d => d.AutorId == usuarioId)
                 .Select(d => new { d.PartidaId, d.Motivo, d.Detalhe, d.CriadaEm })
+                .ToListAsync(),
+            RatingDeProblemas = await db.Treinos.Where(t => t.UsuarioId == usuarioId)
+                .Select(t => new { t.Valor, t.Desvio, t.Acertos, t.Erros, t.AtualizadoEm })
+                .SingleOrDefaultAsync(),
+            ProblemasFeitos = await db.ProblemasFeitos.Where(f => f.UsuarioId == usuarioId)
+                .OrderBy(f => f.FeitoEm)
+                .Select(f => new { f.ProblemaId, f.Acertou, f.FeitoEm })
                 .ToListAsync()
         };
     }
@@ -68,6 +75,8 @@ public sealed class DadosPessoais(IDbContextFactory<Banco> banco, GerenciadorDeP
 
         await using var transacao = await db.Database.BeginTransactionAsync();
         await db.Ratings.Where(r => r.UsuarioId == usuarioId).ExecuteDeleteAsync();
+        await db.Treinos.Where(t => t.UsuarioId == usuarioId).ExecuteDeleteAsync();
+        await db.ProblemasFeitos.Where(f => f.UsuarioId == usuarioId).ExecuteDeleteAsync();
         // O texto livre pode ter dados pessoais; a denúncia em si ainda interessa à moderação.
         await db.Denuncias.Where(d => d.AutorId == usuarioId)
             .ExecuteUpdateAsync(s => s.SetProperty(d => d.Detalhe, (string?)null));

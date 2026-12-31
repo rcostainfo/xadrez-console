@@ -38,6 +38,16 @@ export function Jogador({ nome }: { nome: string }) {
             </div>
           )
         })}
+        {perfil.problemas && (
+          <div>
+            <dt>Problemas</dt>
+            <dd>
+              <strong>{perfil.problemas.valor}</strong>
+              {`${perfil.problemas.acertos} certos, ${perfil.problemas.erros} errados`}
+              {perfil.problemas.provisorio && ' · provisório'}
+            </dd>
+          </div>
+        )}
       </dl>
 
       <h2>Últimas partidas</h2>

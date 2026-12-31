@@ -18,6 +18,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Problemas\problemas.csv.gz" LogicalName="problemas.csv.gz" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="Xadrez.Servidor.Tests" />
   </ItemGroup>
 

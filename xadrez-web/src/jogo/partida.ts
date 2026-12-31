@@ -16,6 +16,8 @@ export interface Lance {
 
 /** Tudo o que é preciso guardar para reconstruir a partida. */
 export interface Registro {
+  /** Posição de partida, quando não é a inicial. */
+  fen?: string
   lances: Lance[]
   encerramento: { tipo: 'desistencia'; cor: Cor } | { tipo: 'reivindicado' } | null
 }
@@ -93,7 +95,7 @@ export function reduzir(registro: Registro, acao: Acao): Registro {
 
 /** Refaz a partida a partir do registro. Lança erro se algum lance for ilegal. */
 export function calcularEstado(registro: Registro): Estado {
-  const jogo = new Chess()
+  const jogo = new Chess(registro.fen)
   const pecas: PecaEmJogo[] = jogo
     .board()
     .flat()

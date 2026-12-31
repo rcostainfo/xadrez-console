@@ -1197,6 +1197,53 @@ a {
   text-overflow: ellipsis;
 }
 
+/* Problemas */
+
+.painel .nota {
+  margin: 0;
+  color: var(--suave);
+}
+
+.painel .credito {
+  margin-top: auto;
+  font-size: 14px;
+}
+
+.rating-de-problemas {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0;
+}
+
+.rating-de-problemas strong {
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+.rating-de-problemas .variacao {
+  color: var(--suave);
+}
+
+.ficha {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.ficha div {
+  display: grid;
+  grid-template-columns: 100px 1fr;
+}
+
+.ficha dt {
+  color: var(--suave);
+}
+
+.ficha dd {
+  margin: 0;
+}
+
 /* Telas estreitas: tabuleiro em cima, painel embaixo. */
 
 @media (max-width: 800px) {
