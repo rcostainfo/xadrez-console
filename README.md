@@ -50,6 +50,7 @@ O servidor cria e atualiza as tabelas ao iniciar. Para jogar contra outro aparel
 `npm run dev -- --host` e abra o endereço "Network" nos dois.
 
 Testes: `dotnet test` na raiz (com o banco no ar) e `npm test` em `xadrez-web`.
+No GitHub, eles rodam sozinhos em cada PR (`.github/workflows/testes.yml`).
 
 Para mudar o banco, altere as classes e rode
 `dotnet ef migrations add Nome --project Xadrez.Servidor -o Dados/Migracoes`.
