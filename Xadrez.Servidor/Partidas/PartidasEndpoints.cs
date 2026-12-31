@@ -54,6 +54,13 @@ public static class PartidasEndpoints
                     p.InicialMs, p.IncrementoMs, p.Resultado, p.CriadaEm))
                 .ToListAsync();
         });
+
+        // Só as terminadas: a análise de uma partida em andamento seria ajuda para jogar.
+        app.MapGet("/api/partidas/{id}", async (string id, Banco db, TimeProvider relogio) =>
+            await db.Partidas.AsNoTracking().Include(p => p.Brancas).Include(p => p.Pretas)
+                .SingleOrDefaultAsync(p => p.Id == id && p.Status == StatusDaPartida.Terminada) is { } partida
+                ? Results.Ok(EstadoPublico.De(partida, _ => false, relogio.GetUtcNow()))
+                : Results.NotFound());
     }
 
     private static string MeuId(ClaimsPrincipal eu) => eu.FindFirstValue(ClaimTypes.NameIdentifier)!;

@@ -170,6 +170,11 @@ function EmJogo({ inicial, aoSair }: { inicial: ContraComputador; aoSair: () => 
               Reivindicar empate
             </button>
           )}
+          {fim && registro.lances.length > 0 && (
+            <Link href="/analise/computador" className="botao largo">
+              Analisar partida
+            </Link>
+          )}
           <button type="button" disabled={!podeDesfazer} onClick={desfazer}>
             Desfazer
           </button>

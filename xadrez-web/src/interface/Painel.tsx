@@ -1,7 +1,8 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { adversaria, type Cor, type Estado, type TipoPeca } from '../jogo/partida'
-import { NOME_COR, sanEmPortugues } from '../jogo/nomes'
+import { NOME_COR } from '../jogo/nomes'
 import type { Tema } from '../temas/tema'
+import { Lances } from './Lances'
 import { Silhueta } from './Silhueta'
 
 const VALOR: Record<TipoPeca, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
@@ -78,31 +79,5 @@ function Capturas({ estado, tema, por }: { estado: Estado; tema: Tema; por: Cor 
       </span>
       {saldo > 0 && <span className="saldo">+{saldo}</span>}
     </>
-  )
-}
-
-function Lances({ san }: { san: string[] }) {
-  const lista = useRef<HTMLOListElement>(null)
-  useEffect(() => {
-    lista.current?.scrollTo({ top: lista.current.scrollHeight })
-  }, [san.length])
-
-  if (san.length === 0) {
-    return <p className="lances vazio">Toque em uma peça para ver aonde ela pode ir.</p>
-  }
-  const pares = Array.from({ length: Math.ceil(san.length / 2) }, (_, i) => san.slice(i * 2, i * 2 + 2))
-  return (
-    <ol className="lances" ref={lista} tabIndex={0} aria-label="Lances da partida">
-      {pares.map((par, i) => (
-        <li key={i}>
-          <span className="numero">{i + 1}.</span>
-          {par.map((lance, j) => (
-            <span key={j} className={i * 2 + j === san.length - 1 ? 'atual' : ''}>
-              {sanEmPortugues(lance)}
-            </span>
-          ))}
-        </li>
-      ))}
-    </ol>
   )
 }

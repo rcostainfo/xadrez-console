@@ -239,6 +239,11 @@ function EmJogo({ partida: { estado: partida, recebidoEm }, eu, conectado, aviso
               <Desistir desistivel={partida.relogioCorrendo} desabilitado={!conectado} aoConfirmar={() => chamar('Desistir')} />
             </>
           )}
+          {partida.status === 'terminada' && partida.lances.length > 0 && (
+            <Link href={`/analise/${partida.id}`} className="botao largo">
+              Analisar partida
+            </Link>
+          )}
           {!emAndamento && (
             <Link href="/" className="botao principal largo">
               Nova partida

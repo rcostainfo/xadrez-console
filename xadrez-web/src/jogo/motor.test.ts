@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { deUci, lanceAoAcaso, Motor, NIVEIS, paraUci } from './motor'
+import { deUci, lanceAoAcaso, lerAvaliacao, Motor, NIVEIS, paraUci } from './motor'
 import { calcularEstado, reduzir, REGISTRO_VAZIO, type Lance } from './partida'
 
 function canalFalso() {
@@ -62,4 +62,25 @@ it('o lance ao acaso é sempre legal, inclusive na promoção', () => {
   const lances = Array.from({ length: 100 }, (_, i) => lanceAoAcaso(estado, () => i / 100))
   expect(lances.some((l) => l.promocao === 'q')).toBe(true)
   for (const lance of lances) expect(reduzir(registro, { tipo: 'jogar', lance })).not.toBe(registro)
+})
+
+it('avalia com a última linha completa da busca', async () => {
+  const canal = canalFalso()
+  const motor = new Motor(canal)
+  const primeira = motor.avaliar(['e2e4'])
+  canal.receber('info depth 1 seldepth 2 multipv 1 score cp 10 nodes 5 pv d7d5')
+  canal.receber('info depth 9 seldepth 12 multipv 1 score cp -34 nodes 500 pv e7e5 g1f3')
+  canal.receber('info depth 10 score cp 90 lowerbound nodes 900 pv a7a6')
+  canal.receber('bestmove e7e5 ponder g1f3')
+  expect(await primeira).toEqual({ pontos: -34, mate: null, variante: ['e7e5', 'g1f3'] })
+
+  // Sem avaliação própria, a busca seguinte não pode aproveitar a da anterior.
+  const segunda = motor.avaliar([])
+  canal.receber('bestmove e2e4')
+  await expect(segunda).rejects.toThrow('avaliar')
+})
+
+it('lê o mate dos dois lados', () => {
+  expect(lerAvaliacao('info depth 5 score mate -2 nodes 9 pv e1f1 d8d1')).toMatchObject({ mate: -2 })
+  expect(lerAvaliacao('info string pronto')).toBeNull()
 })
