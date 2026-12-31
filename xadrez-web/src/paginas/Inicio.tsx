@@ -5,7 +5,7 @@ import {
   EscolhaDeRitmo,
   lerEscolhas,
   RITMOS_AMISTOSOS,
-  type OpcaoDeRitmo,
+  RITMOS_RANQUEADOS,
 } from '../interface/Escolhas'
 import { FormularioDeConta } from '../interface/FormularioDeConta'
 import { SeletorDeTema } from '../interface/SeletorDeTema'
@@ -18,16 +18,6 @@ import { useFila, type Ritmo } from '../online/useFila'
 import { useTema } from '../temas'
 
 type Modo = 'ranqueada' | 'convite'
-
-// Os mesmos que o servidor aceita na fila (Ritmo.Ranqueados).
-const RITMOS_RANQUEADOS: readonly OpcaoDeRitmo[] = [
-  [1, 0],
-  [3, 0],
-  [3, 2],
-  [5, 0],
-  [10, 0],
-  [15, 10],
-]
 
 export function Inicio() {
   const { eu, dados, sair } = useConta()
@@ -43,10 +33,13 @@ export function Inicio() {
           ))}
         </div>
         <h1>Xadrez 3D</h1>
-        <p>Suba no ranking, chame um amigo por link ou treine com problemas e contra o computador.</p>
+        <p>Suba no ranking, participe de torneios, chame um amigo por link ou treine com problemas e contra o computador.</p>
         <div className="atalhos">
           <Link href="/ranking" className="botao">
             Ver ranking
+          </Link>
+          <Link href="/torneios" className="botao">
+            Torneios
           </Link>
           <Link href="/problemas" className="botao">
             Resolver problemas

@@ -40,16 +40,7 @@ public static class ModeracaoEndpoints
     {
         app.MapPost("/api/denuncias", DenunciarAsync).RequireAuthorization();
 
-        var grupo = app.MapGroup("/api/moderacao").RequireAuthorization()
-            .AddEndpointFilter(async (contexto, proximo) =>
-            {
-                // Consulta o banco a cada pedido: perder a função vale na hora.
-                HttpContext http = contexto.HttpContext;
-                string eu = MeuId(http.User);
-                bool moderador = await http.RequestServices.GetRequiredService<Banco>().Users
-                    .AnyAsync(u => u.Id == eu && u.Moderador);
-                return moderador ? await proximo(contexto) : Results.NotFound();
-            });
+        var grupo = app.MapGroup("/api/moderacao").RequireAuthorization().SoModeracao();
 
         grupo.MapGet("/", MontarPainelAsync);
 
@@ -98,6 +89,18 @@ public static class ModeracaoEndpoints
             return Results.NoContent();
         });
     }
+
+    /// <summary>Para os outros, é como se a rota não existisse.</summary>
+    internal static RouteGroupBuilder SoModeracao(this RouteGroupBuilder grupo) =>
+        grupo.AddEndpointFilter(async (contexto, proximo) =>
+        {
+            // Consulta o banco a cada pedido: perder a função vale na hora.
+            HttpContext http = contexto.HttpContext;
+            string eu = MeuId(http.User);
+            bool moderador = await http.RequestServices.GetRequiredService<Banco>().Users
+                .AnyAsync(u => u.Id == eu && u.Moderador);
+            return moderador ? await proximo(contexto) : Results.NotFound();
+        });
 
     private static async Task<IResult> DenunciarAsync(NovaDenuncia nova, ClaimsPrincipal principal, Banco db, TimeProvider relogio)
     {

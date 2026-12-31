@@ -6,6 +6,7 @@ using Xadrez.Servidor.Moderacao;
 using Xadrez.Servidor.Partidas;
 using Xadrez.Servidor.Problemas;
 using Xadrez.Servidor.Ranking;
+using Xadrez.Servidor.Torneios;
 
 namespace Xadrez.Servidor.Dados;
 
@@ -18,6 +19,8 @@ public sealed class Banco(DbContextOptions<Banco> opcoes) : IdentityUserContext<
     public DbSet<Amizade> Amizades => Set<Amizade>();
     public DbSet<Bloqueio> Bloqueios => Set<Bloqueio>();
     public DbSet<Mensagem> Mensagens => Set<Mensagem>();
+    public DbSet<Torneio> Torneios => Set<Torneio>();
+    public DbSet<Inscricao> Inscricoes => Set<Inscricao>();
     public DbSet<Problema> Problemas => Set<Problema>();
     public DbSet<Treino> Treinos => Set<Treino>();
     public DbSet<ProblemaFeito> ProblemasFeitos => Set<ProblemaFeito>();
@@ -37,6 +40,7 @@ public sealed class Banco(DbContextOptions<Banco> opcoes) : IdentityUserContext<
             p.HasOne(x => x.Brancas).WithMany().HasForeignKey(x => x.BrancasId).OnDelete(DeleteBehavior.Restrict);
             p.HasOne(x => x.Pretas).WithMany().HasForeignKey(x => x.PretasId).OnDelete(DeleteBehavior.Restrict);
             p.HasOne(x => x.Convidado).WithMany().HasForeignKey(x => x.ConvidadoId).OnDelete(DeleteBehavior.Restrict);
+            p.HasOne<Torneio>().WithMany().HasForeignKey(x => x.TorneioId).OnDelete(DeleteBehavior.Restrict);
             p.HasIndex(x => x.Status);
         });
 
@@ -88,6 +92,19 @@ public sealed class Banco(DbContextOptions<Banco> opcoes) : IdentityUserContext<
             m.HasIndex(x => new { x.AutorId, x.ParaId, x.Id });
             m.HasIndex(x => new { x.AutorId, x.EnviadaEm });
             m.HasIndex(x => x.ParaId).HasFilter("NOT \"Lida\"");
+        });
+
+        builder.Entity<Torneio>(t =>
+        {
+            t.Property(x => x.Nome).HasMaxLength(Torneio.TamanhoDoNome);
+            t.HasIndex(x => x.TerminaEm);
+        });
+
+        builder.Entity<Inscricao>(i =>
+        {
+            i.HasKey(x => new { x.TorneioId, x.UsuarioId });
+            i.HasOne(x => x.Torneio).WithMany().HasForeignKey(x => x.TorneioId);
+            i.HasOne(x => x.Usuario).WithMany().HasForeignKey(x => x.UsuarioId);
         });
 
         builder.Entity<Problema>(p =>

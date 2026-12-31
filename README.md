@@ -74,6 +74,10 @@ Amigos aparecem em `/amigos`, com quem está online, e podem se desafiar sem lin
 mantém uma conexão com `/hub/avisos`, por onde chegam pedidos, desafios e mensagens. Só amigos conversam livremente;
 numa partida contra outra pessoa há apenas frases prontas (`Partidas/Frase.cs`).
 
+Torneios, em `/torneios`, seguem o formato arena: enquanto o tempo não acaba, quem está livre e com a página do
+torneio aberta recebe a próxima partida. Só a moderação cria torneios. A classificação não é gravada; ela é
+sempre somada a partir das partidas (`Torneios/Placar.cs`).
+
 Em desenvolvimento, os e-mails (confirmação e nova senha) aparecem no terminal do servidor.
 
 O visual de cada tema fica em `xadrez-web/src/temas`: para criar outro, basta

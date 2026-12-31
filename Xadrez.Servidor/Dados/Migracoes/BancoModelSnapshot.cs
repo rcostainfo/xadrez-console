@@ -16,7 +16,7 @@ partial class BancoModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261231130649_Conversas";
+    public override string LastMigrationId => "20261231140430_Torneios";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -410,6 +410,9 @@ partial class BancoModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("TerminadaEm")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<int?>("TorneioId")
+                    .HasColumnType("integer");
+
                 b.Property<int?>("VariacaoBrancas")
                     .HasColumnType("integer");
 
@@ -425,6 +428,8 @@ partial class BancoModelSnapshot : ModelSnapshot
                 b.HasIndex("PretasId");
 
                 b.HasIndex("Status");
+
+                b.HasIndex("TorneioId");
 
                 b.ToTable("Partidas");
             });
@@ -548,6 +553,59 @@ partial class BancoModelSnapshot : ModelSnapshot
                 b.HasIndex("Categoria", "Valor");
 
                 b.ToTable("Ratings");
+            });
+
+        modelBuilder.Entity("Xadrez.Servidor.Torneios.Inscricao", b =>
+            {
+                b.Property<int>("TorneioId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("UsuarioId")
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("CriadaEm")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<bool>("Pausada")
+                    .HasColumnType("boolean");
+
+                b.HasKey("TorneioId", "UsuarioId");
+
+                b.HasIndex("UsuarioId");
+
+                b.ToTable("Inscricoes");
+            });
+
+        modelBuilder.Entity("Xadrez.Servidor.Torneios.Torneio", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<DateTimeOffset>("ComecaEm")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Incremento")
+                    .HasColumnType("integer");
+
+                b.Property<int>("Minutos")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Nome")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)");
+
+                b.Property<DateTimeOffset>("TerminaEm")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("Id");
+
+                b.HasIndex("TerminaEm");
+
+                b.ToTable("Torneios");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<string>", b =>
@@ -683,6 +741,11 @@ partial class BancoModelSnapshot : ModelSnapshot
                     .HasForeignKey("PretasId")
                     .OnDelete(DeleteBehavior.Restrict);
 
+                b.HasOne("Xadrez.Servidor.Torneios.Torneio", null)
+                    .WithMany()
+                    .HasForeignKey("TorneioId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.Navigation("Brancas");
 
                 b.Navigation("Convidado");
@@ -727,6 +790,25 @@ partial class BancoModelSnapshot : ModelSnapshot
                     .HasForeignKey("UsuarioId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+
+                b.Navigation("Usuario");
+            });
+
+        modelBuilder.Entity("Xadrez.Servidor.Torneios.Inscricao", b =>
+            {
+                b.HasOne("Xadrez.Servidor.Torneios.Torneio", "Torneio")
+                    .WithMany()
+                    .HasForeignKey("TorneioId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Xadrez.Servidor.Contas.Usuario", "Usuario")
+                    .WithMany()
+                    .HasForeignKey("UsuarioId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Torneio");
 
                 b.Navigation("Usuario");
             });

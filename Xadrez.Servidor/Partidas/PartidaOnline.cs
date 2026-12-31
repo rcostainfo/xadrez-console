@@ -22,7 +22,8 @@ public enum StatusDaPartida
 /// </summary>
 public sealed class PartidaOnline
 {
-    public static readonly TimeSpan PrazoDoPrimeiroLance = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan PrazoNormal = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan PrazoNoTorneio = TimeSpan.FromMinutes(1);
     public static readonly TimeSpan ValidadeDoConvite = TimeSpan.FromHours(24);
 
     private Partida? _motor;
@@ -60,6 +61,9 @@ public sealed class PartidaOnline
     /// <summary>Vale rating. Só as partidas da fila: entre amigos, seria fácil combinar resultados.</summary>
     public bool Ranqueada { get; private set; }
 
+    /// <summary>Num torneio, quem não aparece ou desiste antes de jogar perde, em vez de a partida ser cancelada.</summary>
+    public int? TorneioId { get; private set; }
+
     /// <summary>Rating de cada um no começo da partida e quanto ele mudou no fim. Nulos se não for ranqueada.</summary>
     public int? RatingBrancas { get; private set; }
     public int? RatingPretas { get; private set; }
@@ -87,13 +91,14 @@ public sealed class PartidaOnline
         return partida;
     }
 
-    /// <summary>Partida formada pela fila: já começa com os dois jogadores.</summary>
+    /// <summary>Partida formada pela fila ou por um torneio: já começa com os dois jogadores.</summary>
     public static PartidaOnline CriarRanqueada((Usuario Usuario, int Rating) brancas, (Usuario Usuario, int Rating) pretas,
-        TimeSpan inicial, TimeSpan incremento, DateTimeOffset agora)
+        TimeSpan inicial, TimeSpan incremento, DateTimeOffset agora, int? torneioId = null)
     {
         PartidaOnline partida = Criar(brancas.Usuario, Cor.Branca, inicial, incremento, agora);
         partida.Entrar(pretas.Usuario, agora);
         partida.Ranqueada = true;
+        partida.TorneioId = torneioId;
         partida.RatingBrancas = brancas.Rating;
         partida.RatingPretas = pretas.Rating;
         return partida;
@@ -102,7 +107,9 @@ public sealed class PartidaOnline
     public Categoria Categoria =>
         Categorias.De(TimeSpan.FromMilliseconds(InicialMs), TimeSpan.FromMilliseconds(IncrementoMs));
 
-    public bool FaltaAplicarRating => Ranqueada && Status == StatusDaPartida.Terminada && VariacaoBrancas == null;
+    /// <summary>Sem um lance de cada lado não houve jogo: vale ponto no torneio, mas não rating.</summary>
+    public bool FaltaAplicarRating => Ranqueada && Status == StatusDaPartida.Terminada && VariacaoBrancas == null
+        && ListaDeLances.Count >= 2;
 
     public void RegistrarRating((int Brancas, int Pretas) antes, (int Brancas, int Pretas) variacao)
     {
@@ -136,7 +143,7 @@ public sealed class PartidaOnline
         }
         long ms = RelogioCorrendo
             ? RestanteMs(Vez, agora)
-            : (long)PrazoDoPrimeiroLance.TotalMilliseconds - DecorridoMs(agora);
+            : (long)(TorneioId == null ? PrazoNormal : PrazoNoTorneio).TotalMilliseconds - DecorridoMs(agora);
         return TimeSpan.FromMilliseconds(Math.Max(0, ms));
     }
 
@@ -152,7 +159,7 @@ public sealed class PartidaOnline
         {
             return false;
         }
-        if (!RelogioCorrendo)
+        if (!RelogioCorrendo && TorneioId == null)
         {
             Cancelar(agora);
             return true;
@@ -249,7 +256,7 @@ public sealed class PartidaOnline
     public void Desistir(string usuarioId, DateTimeOffset agora)
     {
         Cor cor = ExigirJogador(usuarioId);
-        if (!RelogioCorrendo)
+        if (!RelogioCorrendo && TorneioId == null)
         {
             Cancelar(agora);
             return;

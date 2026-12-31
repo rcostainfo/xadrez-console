@@ -16,6 +16,8 @@ import { PartidaOnline } from './paginas/PartidaOnline'
 import { Problemas } from './paginas/Problemas'
 import { Ranking } from './paginas/Ranking'
 import { Privacidade, Regras } from './paginas/Textos'
+import { Torneio } from './paginas/Torneio'
+import { Torneios } from './paginas/Torneios'
 import { ProvedorDeTema } from './temas'
 
 export function App() {
@@ -31,6 +33,8 @@ export function App() {
             <Route path="/amigos" component={Amigos} />
             <Route path="/amigos/:nome">{({ nome }) => <ComAmigo key={nome} nome={nome} />}</Route>
             <Route path="/ranking" component={Ranking} />
+            <Route path="/torneios" component={Torneios} />
+            <Route path="/torneios/:id">{({ id }) => <Torneio key={id} id={id} />}</Route>
             <Route path="/conta" component={Conta} />
             <Route path="/esqueci-senha" component={EsqueciSenha} />
             <Route path="/redefinir-senha" component={RedefinirSenha} />

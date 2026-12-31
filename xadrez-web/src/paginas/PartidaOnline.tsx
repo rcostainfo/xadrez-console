@@ -265,7 +265,7 @@ function EmJogo({ partida: { estado: partida, recebidoEm }, dita, eu, conectado,
               >
                 Oferecer empate
               </button>
-              <Desistir desistivel={partida.relogioCorrendo} desabilitado={!conectado} aoConfirmar={() => chamar('Desistir')} />
+              <Desistir desistivel={partida.relogioCorrendo || partida.torneio !== null} desabilitado={!conectado} aoConfirmar={() => chamar('Desistir')} />
             </>
           )}
           {partida.status === 'terminada' && partida.lances.length > 0 && (
@@ -274,8 +274,8 @@ function EmJogo({ partida: { estado: partida, recebidoEm }, dita, eu, conectado,
             </Link>
           )}
           {!emAndamento && (
-            <Link href="/" className="botao principal largo">
-              Nova partida
+            <Link href={partida.torneio ? `/torneios/${partida.torneio}` : '/'} className="botao principal largo">
+              {partida.torneio ? 'Voltar ao torneio' : 'Nova partida'}
             </Link>
           )}
           {adversario && (
@@ -342,7 +342,11 @@ function tituloDe(partida: EstadoPublico, minhaCor: Cor | null, minhaVez: boolea
 function detalheDe(partida: EstadoPublico, motivo: string | undefined, emXeque: boolean): string | undefined {
   if (partida.status === 'cancelada') return 'Ela terminou antes de os dois jogarem.'
   if (motivo) return `Por ${motivo}`
-  if (partida.prazoDoPrimeiroLanceMs !== null) return 'Cada um tem 2 minutos para o primeiro lance'
+  if (partida.prazoDoPrimeiroLanceMs !== null) {
+    return partida.torneio
+      ? 'Quem não jogar em 1 minuto perde a partida'
+      : 'Cada um tem 2 minutos para o primeiro lance'
+  }
   return emXeque ? 'O rei está em xeque' : undefined
 }
 

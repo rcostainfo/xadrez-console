@@ -14,6 +14,7 @@ using Xadrez.Servidor.Moderacao;
 using Xadrez.Servidor.Partidas;
 using Xadrez.Servidor.Problemas;
 using Xadrez.Servidor.Ranking;
+using Xadrez.Servidor.Torneios;
 
 var builder = WebApplication.CreateBuilder(args);
 var servicos = builder.Services;
@@ -86,6 +87,8 @@ servicos.AddSingleton<GerenciadorDePartidas>();
 servicos.AddHostedService<Inicializacao>();
 servicos.AddSingleton<Emparelhador>();
 servicos.AddHostedService(s => s.GetRequiredService<Emparelhador>());
+servicos.AddSingleton<Arena>();
+servicos.AddHostedService(s => s.GetRequiredService<Arena>());
 servicos.AddProblemDetails();
 servicos.AddHealthChecks().AddCheck<VerificacaoDoBanco>("banco");
 
@@ -137,11 +140,13 @@ app.MapearConversas();
 app.MapearRanking();
 app.MapearProblemas();
 app.MapearModeracao();
+app.MapearTorneios();
 app.MapGet("/api/site", (OpcoesDoSite site, ICarteiro carteiro) => new { site.Contato, EnviaEmail = carteiro.Ativo });
 app.MapHealthChecks("/saude");
 app.MapHub<PartidaHub>("/hub/partida");
 app.MapHub<FilaHub>("/hub/fila");
 app.MapHub<AvisosHub>("/hub/avisos");
+app.MapHub<TorneioHub>("/hub/torneio");
 app.MapFallback("/api/{**resto}", () => Results.NotFound());
 app.MapFallbackToFile("index.html", new StaticFileOptions
 {
