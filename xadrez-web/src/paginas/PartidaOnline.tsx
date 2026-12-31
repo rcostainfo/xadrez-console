@@ -1,11 +1,12 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'wouter'
+import { Denunciar } from '../interface/Denunciar'
 import { FormularioDeConta } from '../interface/FormularioDeConta'
 import { Mesa } from '../interface/Mesa'
 import { Painel } from '../interface/Painel'
 import { Relogio } from '../interface/Relogio'
 import { NOME_COR } from '../jogo/nomes'
-import type { Cor, Lance } from '../jogo/partida'
+import { adversaria, type Cor, type Lance } from '../jogo/partida'
 import { useConta } from '../online/conta'
 import {
   comSinal,
@@ -242,6 +243,9 @@ function EmJogo({ partida: { estado: partida, recebidoEm }, eu, conectado, aviso
             <Link href="/" className="botao principal largo">
               Nova partida
             </Link>
+          )}
+          {!emAndamento && minhaCor && (
+            <Denunciar partida={partida.id} adversario={jogadorDe(partida, adversaria(minhaCor))!.nome} />
           )}
         </Painel>
       )}

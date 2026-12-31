@@ -1,0 +1,6 @@
+# Com um domínio, o Caddy obtém e renova o certificado HTTPS sozinho.
+{$ENDERECO} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy servidor:8080
+}

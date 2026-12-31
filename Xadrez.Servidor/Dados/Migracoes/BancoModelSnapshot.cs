@@ -16,7 +16,7 @@ partial class BancoModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230222141_Ranking";
+    public override string LastMigrationId => "20261231002531_Lancamento";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -115,11 +115,21 @@ partial class BancoModelSnapshot : ModelSnapshot
                 b.Property<bool>("EmailConfirmed")
                     .HasColumnType("boolean");
 
+                b.Property<DateTimeOffset?>("ExcluidoEm")
+                    .HasColumnType("timestamp with time zone");
+
                 b.Property<bool>("LockoutEnabled")
                     .HasColumnType("boolean");
 
                 b.Property<DateTimeOffset?>("LockoutEnd")
                     .HasColumnType("timestamp with time zone");
+
+                b.Property<bool>("Moderador")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("MotivoDaSuspensao")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
 
                 b.Property<string>("NormalizedEmail")
                     .HasMaxLength(256)
@@ -138,8 +148,14 @@ partial class BancoModelSnapshot : ModelSnapshot
                 b.Property<bool>("PhoneNumberConfirmed")
                     .HasColumnType("boolean");
 
+                b.Property<DateTimeOffset?>("RevisadoEm")
+                    .HasColumnType("timestamp with time zone");
+
                 b.Property<string>("SecurityStamp")
                     .HasColumnType("text");
+
+                b.Property<DateTimeOffset?>("SuspensoEm")
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<bool>("TwoFactorEnabled")
                     .HasColumnType("boolean");
@@ -158,6 +174,84 @@ partial class BancoModelSnapshot : ModelSnapshot
                     .HasDatabaseName("UserNameIndex");
 
                 b.ToTable("AspNetUsers");
+            });
+
+        modelBuilder.Entity("Xadrez.Servidor.Moderacao.Analise", b =>
+            {
+                b.Property<string>("PartidaId")
+                    .HasColumnType("character varying(12)");
+
+                b.Property<int>("BrancasAcertos")
+                    .HasColumnType("integer");
+
+                b.Property<int>("BrancasLances")
+                    .HasColumnType("integer");
+
+                b.Property<int>("BrancasPerda")
+                    .HasColumnType("integer");
+
+                b.Property<DateTimeOffset>("FeitaEm")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("PretasAcertos")
+                    .HasColumnType("integer");
+
+                b.Property<int>("PretasLances")
+                    .HasColumnType("integer");
+
+                b.Property<int>("PretasPerda")
+                    .HasColumnType("integer");
+
+                b.HasKey("PartidaId");
+
+                b.ToTable("Analises");
+            });
+
+        modelBuilder.Entity("Xadrez.Servidor.Moderacao.Denuncia", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("AcusadoId")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<string>("AutorId")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<DateTimeOffset>("CriadaEm")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Detalhe")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<string>("Motivo")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.Property<string>("PartidaId")
+                    .IsRequired()
+                    .HasColumnType("character varying(12)");
+
+                b.Property<DateTimeOffset?>("ResolvidaEm")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AcusadoId");
+
+                b.HasIndex("PartidaId");
+
+                b.HasIndex("AutorId", "PartidaId")
+                    .IsUnique();
+
+                b.ToTable("Denuncias");
             });
 
         modelBuilder.Entity("Xadrez.Servidor.Partidas.PartidaOnline", b =>
@@ -311,6 +405,42 @@ partial class BancoModelSnapshot : ModelSnapshot
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("Xadrez.Servidor.Moderacao.Analise", b =>
+            {
+                b.HasOne("Xadrez.Servidor.Partidas.PartidaOnline", null)
+                    .WithOne()
+                    .HasForeignKey("Xadrez.Servidor.Moderacao.Analise", "PartidaId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Xadrez.Servidor.Moderacao.Denuncia", b =>
+            {
+                b.HasOne("Xadrez.Servidor.Contas.Usuario", "Acusado")
+                    .WithMany()
+                    .HasForeignKey("AcusadoId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Xadrez.Servidor.Contas.Usuario", "Autor")
+                    .WithMany()
+                    .HasForeignKey("AutorId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Xadrez.Servidor.Partidas.PartidaOnline", "Partida")
+                    .WithMany()
+                    .HasForeignKey("PartidaId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Acusado");
+
+                b.Navigation("Autor");
+
+                b.Navigation("Partida");
             });
 
         modelBuilder.Entity("Xadrez.Servidor.Partidas.PartidaOnline", b =>

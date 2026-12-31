@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Xadrez.Servidor.Contas;
+using Xadrez.Servidor.Moderacao;
 using Xadrez.Servidor.Partidas;
 using Xadrez.Servidor.Ranking;
 
@@ -10,6 +11,8 @@ public sealed class Banco(DbContextOptions<Banco> opcoes) : IdentityUserContext<
 {
     public DbSet<PartidaOnline> Partidas => Set<PartidaOnline>();
     public DbSet<Rating> Ratings => Set<Rating>();
+    public DbSet<Denuncia> Denuncias => Set<Denuncia>();
+    public DbSet<Analise> Analises => Set<Analise>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -34,6 +37,24 @@ public sealed class Banco(DbContextOptions<Banco> opcoes) : IdentityUserContext<
             r.Property(x => x.Categoria).HasConversion<string>().HasMaxLength(10);
             r.HasOne(x => x.Usuario).WithMany().HasForeignKey(x => x.UsuarioId);
             r.HasIndex(x => new { x.Categoria, x.Valor });
+        });
+
+        builder.Entity<Usuario>().Property(u => u.MotivoDaSuspensao).HasMaxLength(200);
+
+        builder.Entity<Denuncia>(d =>
+        {
+            d.Property(x => x.Motivo).HasConversion<string>().HasMaxLength(20);
+            d.Property(x => x.Detalhe).HasMaxLength(Denuncia.TamanhoDoDetalhe);
+            d.HasOne(x => x.Partida).WithMany().HasForeignKey(x => x.PartidaId);
+            d.HasOne(x => x.Autor).WithMany().HasForeignKey(x => x.AutorId);
+            d.HasOne(x => x.Acusado).WithMany().HasForeignKey(x => x.AcusadoId);
+            d.HasIndex(x => new { x.AutorId, x.PartidaId }).IsUnique();
+        });
+
+        builder.Entity<Analise>(a =>
+        {
+            a.HasKey(x => x.PartidaId);
+            a.HasOne<PartidaOnline>().WithOne().HasForeignKey<Analise>(x => x.PartidaId);
         });
     }
 }

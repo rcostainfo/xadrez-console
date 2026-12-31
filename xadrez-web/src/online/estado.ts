@@ -72,6 +72,15 @@ export interface Perfil {
   }[]
 }
 
+export type MotivoDaDenuncia = 'trapaca' | 'resultadoCombinado' | 'nomeOfensivo' | 'outro'
+
+export const MOTIVOS_DE_DENUNCIA: [MotivoDaDenuncia, string][] = [
+  ['trapaca', 'Usou ajuda para jogar'],
+  ['resultadoCombinado', 'Combinou o resultado'],
+  ['nomeOfensivo', 'Nome ofensivo'],
+  ['outro', 'Outro motivo'],
+]
+
 export const CATEGORIAS: [Categoria, string][] = [
   ['bullet', 'Bullet'],
   ['blitz', 'Blitz'],

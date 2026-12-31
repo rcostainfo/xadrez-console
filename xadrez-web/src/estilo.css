@@ -873,6 +873,113 @@ a {
   background: none;
 }
 
+.sucesso {
+  color: var(--destaque);
+}
+
+.sessao a,
+.rodape a {
+  display: inline-grid;
+  place-content: center;
+  min-height: 44px;
+  padding: 0 8px;
+}
+
+.sessao {
+  flex-wrap: wrap;
+}
+
+.rodape {
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  color: var(--suave);
+}
+
+.pagina .cartao h2 {
+  margin: 0;
+}
+
+.texto p,
+.texto ul,
+.texto h2 {
+  max-width: 65ch;
+}
+
+.texto > * + * {
+  margin-top: 12px;
+}
+
+.texto h2 {
+  margin-top: 28px;
+  font-size: 22px;
+}
+
+.texto ul {
+  margin-bottom: 0;
+  padding-left: 20px;
+}
+
+.denuncias {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+.denuncias blockquote {
+  margin: 4px 0 0;
+  padding-left: 12px;
+  border-left: 3px solid var(--linha);
+  color: var(--suave);
+  overflow-wrap: anywhere;
+}
+
+.denunciar {
+  width: min(440px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0 0 24px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--painel);
+  color: var(--texto);
+}
+
+.denunciar::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+
+.denunciar > button {
+  display: block;
+  width: calc(100% - 48px);
+  margin: 0 24px;
+}
+
+.denunciar .opcao {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  cursor: pointer;
+}
+
+.denunciar .opcao input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--destaque);
+}
+
+.campo textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--suave);
+  border-radius: 10px;
+  background: var(--fundo);
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+
 /* Telas estreitas: tabuleiro em cima, painel embaixo. */
 
 @media (max-width: 800px) {

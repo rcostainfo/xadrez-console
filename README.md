@@ -13,8 +13,9 @@ e está evoluindo para servir de base a um site de xadrez 3D com ranking.
 | `Xadrez.Core` | Regras completas do xadrez, FEN, SAN e PGN. Não depende de interface |
 | `Xadrez.Core.Tests` | Testes automatizados, incluindo perft |
 | `xadrez-console` | Jogo no terminal |
-| `Xadrez.Servidor` | Contas, convites, fila, rating, relógio e partidas em tempo real (ASP.NET Core, SignalR, PostgreSQL) |
+| `Xadrez.Servidor` | Contas, convites, fila, rating, relógio, moderação e partidas em tempo real (ASP.NET Core, SignalR, PostgreSQL) |
 | `Xadrez.Servidor.Tests` | Testes do servidor; precisam do banco no ar |
+| `publicacao` | Arquivos para colocar o site no ar com Docker |
 | `xadrez-web` | Site com tabuleiro 3D e temas (React + Three.js): partida local e online |
 
 ## Como usar
@@ -60,8 +61,48 @@ ser provisório.
 Contra o computador, o adversário é o [Stockfish.js 19](https://github.com/nmrugg/stockfish.js), que roda
 no navegador e não precisa do servidor. Os arquivos ficam em `xadrez-web/public/stockfish`.
 
+Em desenvolvimento, os e-mails (confirmação e nova senha) aparecem no terminal do servidor.
+
 O visual de cada tema fica em `xadrez-web/src/temas`: para criar outro, basta
 um novo objeto `Tema` incluído na lista `TEMAS`. Os testes conferem o contraste e as medidas das peças.
+
+## Moderação
+
+As partidas ranqueadas são comparadas com o Stockfish depois de terminar. Quem joga parecido demais com ele,
+ou é denunciado, aparece em `/moderacao`; a decisão é sempre de uma pessoa. Para dar esse acesso a uma conta:
+
+```
+dotnet run --project Xadrez.Servidor -- promover NOME
+```
+
+A análise fica desligada até `Analise:Comando` apontar para um Stockfish instalado. Na imagem Docker ela já
+vem ligada.
+
+## Publicar
+
+Em um servidor Linux com Docker e um domínio apontando para ele:
+
+```
+cd publicacao
+cp .env.exemplo .env      # preencha endereço, senha do banco e e-mail
+docker compose up -d --build
+docker compose exec servidor dotnet Xadrez.Servidor.dll promover NOME
+```
+
+- **HTTPS:** o Caddy obtém e renova o certificado sozinho.
+- **Atualizar:** `git pull` e o mesmo `docker compose up -d --build`. As partidas em andamento são retomadas.
+- **Monitorar:** `https://seu-dominio/saude` responde `Healthy`; aponte para lá um serviço que avise quando cair.
+  Os registros ficam em `docker compose logs servidor`.
+- **Cópias do banco:** uma por dia em `publicacao/backups`, guardadas por 14 dias. Copie-as também para fora do
+  servidor. Para restaurar, com o site parado:
+
+```
+docker compose stop servidor
+docker compose exec -T banco pg_restore -U xadrez -d xadrez --clean --if-exists < backups/ARQUIVO.dump
+docker compose start servidor
+```
+
+Antes de abrir ao público, revise `xadrez-web/src/paginas/Textos.tsx` (regras e política de privacidade).
 
 ## Licença
 

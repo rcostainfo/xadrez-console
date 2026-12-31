@@ -1,0 +1,90 @@
+using System.Security.Cryptography;
+using Microsoft.EntityFrameworkCore;
+using Xadrez.Core;
+using Xadrez.Servidor.Dados;
+using Xadrez.Servidor.Partidas;
+
+namespace Xadrez.Servidor.Contas;
+
+/// <summary>Direitos da LGPD: receber uma cópia dos próprios dados e excluir a conta.</summary>
+public sealed class DadosPessoais(IDbContextFactory<Banco> banco, GerenciadorDePartidas partidas, TimeProvider relogio)
+{
+    public async Task<object> ReunirAsync(string usuarioId)
+    {
+        await using Banco db = await banco.CreateDbContextAsync();
+        Usuario usuario = await db.Users.AsNoTracking().SingleAsync(u => u.Id == usuarioId);
+        return new
+        {
+            Conta = new
+            {
+                Nome = usuario.UserName,
+                usuario.Email,
+                usuario.CriadoEm,
+                usuario.SuspensoEm,
+                usuario.MotivoDaSuspensao
+            },
+            Ratings = await db.Ratings.Where(r => r.UsuarioId == usuarioId)
+                .Select(r => new { r.Categoria, r.Valor, r.Desvio, r.Vitorias, r.Empates, r.Derrotas, r.AtualizadoEm })
+                .ToListAsync(),
+            Partidas = await db.Partidas.Where(p => p.BrancasId == usuarioId || p.PretasId == usuarioId)
+                .OrderBy(p => p.CriadaEm)
+                .Select(p => new
+                {
+                    p.Id,
+                    Brancas = p.Brancas!.UserName,
+                    Pretas = p.Pretas!.UserName,
+                    p.Lances,
+                    p.Status,
+                    p.Resultado,
+                    p.Motivo,
+                    p.Ranqueada,
+                    p.CriadaEm,
+                    p.TerminadaEm
+                })
+                .ToListAsync(),
+            DenunciasFeitas = await db.Denuncias.Where(d => d.AutorId == usuarioId)
+                .Select(d => new { d.PartidaId, d.Motivo, d.Detalhe, d.CriadaEm })
+                .ToListAsync()
+        };
+    }
+
+    /// <summary>Apaga os dados pessoais. As partidas ficam, com um nome aleatório no lugar do jogador.</summary>
+    public async Task ExcluirAsync(string usuarioId)
+    {
+        await using Banco db = await banco.CreateDbContextAsync();
+        var abertas = await db.Partidas
+            .Where(p => (p.BrancasId == usuarioId || p.PretasId == usuarioId)
+                && (p.Status == StatusDaPartida.EmAndamento || p.Status == StatusDaPartida.Aguardando))
+            .Select(p => new { p.Id, p.Status })
+            .ToListAsync();
+        if (abertas.Any(p => p.Status == StatusDaPartida.EmAndamento))
+        {
+            throw new XadrezException("Termine sua partida em andamento antes de excluir a conta.");
+        }
+        foreach (var convite in abertas)
+        {
+            await partidas.AlterarAsync(convite.Id, (p, agora) => p.CancelarConvite(usuarioId, agora));
+        }
+
+        await using var transacao = await db.Database.BeginTransactionAsync();
+        await db.Ratings.Where(r => r.UsuarioId == usuarioId).ExecuteDeleteAsync();
+        // O texto livre pode ter dados pessoais; a denúncia em si ainda interessa à moderação.
+        await db.Denuncias.Where(d => d.AutorId == usuarioId)
+            .ExecuteUpdateAsync(s => s.SetProperty(d => d.Detalhe, (string?)null));
+
+        string nome = Usuario.PrefixoDeExcluido + RandomNumberGenerator.GetString("abcdefghijkmnpqrstuvwxyz23456789", 11);
+        DateTimeOffset agora = relogio.GetUtcNow();
+        await db.Users.Where(u => u.Id == usuarioId).ExecuteUpdateAsync(s => s
+            .SetProperty(u => u.UserName, nome)
+            .SetProperty(u => u.NormalizedUserName, nome.ToUpperInvariant())
+            .SetProperty(u => u.Email, (string?)null)
+            .SetProperty(u => u.NormalizedEmail, (string?)null)
+            .SetProperty(u => u.EmailConfirmed, false)
+            .SetProperty(u => u.PasswordHash, (string?)null)
+            .SetProperty(u => u.SecurityStamp, Guid.NewGuid().ToString())
+            .SetProperty(u => u.Moderador, false)
+            .SetProperty(u => u.MotivoDaSuspensao, (string?)null)
+            .SetProperty(u => u.ExcluidoEm, agora));
+        await transacao.CommitAsync();
+    }
+}

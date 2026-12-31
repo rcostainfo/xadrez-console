@@ -1,0 +1,83 @@
+# Site completo em um servidor. Copie .env.exemplo para .env, preencha e rode:
+#   docker compose up -d --build
+name: xadrez-producao
+
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "${PORTA_HTTP:-80}:80"
+      - "${PORTA_HTTPS:-443}:443"
+    environment:
+      ENDERECO: ${ENDERECO:?Preencha o .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    depends_on:
+      servidor:
+        condition: service_healthy
+
+  servidor:
+    build: ..
+    restart: unless-stopped
+    # Não publica porta: só o Caddy chega aqui, então dá para confiar no IP que ele informa.
+    environment:
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      ConnectionStrings__Banco: Host=banco;Database=xadrez;Username=xadrez;Password=${SENHA_DO_BANCO:?Preencha o .env}
+      Site__Endereco: ${ENDERECO}
+      Site__Contato: ${CONTATO:-}
+      Email__Servidor: ${EMAIL_SERVIDOR:-}
+      Email__Porta: ${EMAIL_PORTA:-587}
+      Email__Usuario: ${EMAIL_USUARIO:-}
+      Email__Senha: ${EMAIL_SENHA:-}
+      Email__Remetente: ${EMAIL_REMETENTE:-}
+    volumes:
+      - chaves:/chaves
+    depends_on:
+      banco:
+        condition: service_healthy
+    logging: &registro
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
+
+  banco:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: xadrez
+      POSTGRES_PASSWORD: ${SENHA_DO_BANCO}
+      POSTGRES_DB: xadrez
+    volumes:
+      - banco:/var/lib/postgresql
+    healthcheck:
+      test: pg_isready -U xadrez -d xadrez
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    logging: *registro
+
+  # Uma cópia ao subir e outra por dia, guardadas por 14 dias na pasta backups.
+  backup:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      PGHOST: banco
+      PGUSER: xadrez
+      PGPASSWORD: ${SENHA_DO_BANCO}
+      PGDATABASE: xadrez
+    volumes:
+      - ./backup.sh:/backup.sh:ro
+      - ./backups:/backups
+    entrypoint: ["bash", "/backup.sh"]
+    depends_on:
+      banco:
+        condition: service_healthy
+    logging: *registro
+
+volumes:
+  banco:
+  caddy:
+  chaves:

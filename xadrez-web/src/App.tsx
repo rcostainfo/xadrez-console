@@ -1,11 +1,15 @@
 import { Link, Route, Switch } from 'wouter'
 import { ProvedorDeConta } from './online/conta'
+import { Conta } from './paginas/Conta'
 import { Inicio } from './paginas/Inicio'
 import { Jogador } from './paginas/Jogador'
+import { ConfirmarEmail, EsqueciSenha, RedefinirSenha } from './paginas/Links'
+import { Moderacao } from './paginas/Moderacao'
 import { PartidaContraComputador } from './paginas/PartidaContraComputador'
 import { PartidaLocal } from './paginas/PartidaLocal'
 import { PartidaOnline } from './paginas/PartidaOnline'
 import { Ranking } from './paginas/Ranking'
+import { Privacidade, Regras } from './paginas/Textos'
 import { ProvedorDeTema } from './temas'
 
 export function App() {
@@ -17,6 +21,13 @@ export function App() {
           <Route path="/local" component={PartidaLocal} />
           <Route path="/computador" component={PartidaContraComputador} />
           <Route path="/ranking" component={Ranking} />
+          <Route path="/conta" component={Conta} />
+          <Route path="/esqueci-senha" component={EsqueciSenha} />
+          <Route path="/redefinir-senha" component={RedefinirSenha} />
+          <Route path="/confirmar-email" component={ConfirmarEmail} />
+          <Route path="/moderacao" component={Moderacao} />
+          <Route path="/regras" component={Regras} />
+          <Route path="/privacidade" component={Privacidade} />
           <Route path="/jogador/:nome">{({ nome }) => <Jogador key={nome} nome={nome} />}</Route>
           <Route path="/partida/:id">{({ id }) => <PartidaOnline id={id} />}</Route>
           <Route>
