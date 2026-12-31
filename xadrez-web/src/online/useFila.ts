@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { criarConexao, mensagemDe } from './conexao'
+import { aoSerDerrubada, criarConexao, mensagemDe, SESSAO_ACABOU } from './conexao'
 
 export interface Ritmo {
   minutos: number
@@ -39,7 +39,12 @@ export function useFila(ritmo: Ritmo | null, aoEncontrar: (id: string) => void, 
     conexao.on('falhou', () => falhar('Não foi possível criar a partida. Tente de novo.'))
     conexao.onreconnecting(() => setConectado(false))
     conexao.onreconnected(procurar)
-    conexao.start().then(procurar, () => falhar('Sem conexão com o servidor.'))
+    function iniciar() {
+      if (!encerrado) conexao.start().then(procurar, () => falhar('Sem conexão com o servidor.'))
+    }
+    conexao.onclose(() => setConectado(false))
+    aoSerDerrubada(conexao, iniciar, () => falhar(SESSAO_ACABOU))
+    iniciar()
 
     return () => {
       encerrado = true

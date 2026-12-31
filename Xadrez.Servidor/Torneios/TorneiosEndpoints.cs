@@ -45,12 +45,12 @@ public static class TorneiosEndpoints
             return abertos.Concat(encerrados);
         });
 
-        grupo.MapGet("/{id:int}", async (int id, ClaimsPrincipal eu, Banco db, TimeProvider relogio) =>
-            await db.Torneios.AsNoTracking().SingleOrDefaultAsync(t => t.Id == id) is { } torneio
-                ? Results.Ok(await DescreverAsync(db, torneio, eu.FindFirstValue(ClaimTypes.NameIdentifier), relogio.GetUtcNow()))
+        grupo.MapGet("/{id:int}", async (int id, ClaimsPrincipal eu, Classificacoes classificacoes, TimeProvider relogio) =>
+            await classificacoes.VerAsync(id) is { } retrato
+                ? Results.Ok(Descrever(retrato, eu.FindFirstValue(ClaimTypes.NameIdentifier), relogio.GetUtcNow()))
                 : Results.NotFound());
 
-        grupo.MapPost("/{id:int}/entrar", async (int id, ClaimsPrincipal eu, Banco db, Arena arena, TimeProvider relogio) =>
+        grupo.MapPost("/{id:int}/entrar", async (int id, ClaimsPrincipal eu, Banco db, Arena arena, Classificacoes classificacoes, TimeProvider relogio) =>
         {
             string meuId = AmigosEndpoints.MeuId(eu);
             (await db.Users.AsNoTracking().SingleAsync(u => u.Id == meuId)).ExigirLiberado();
@@ -60,11 +60,13 @@ public static class TorneiosEndpoints
                 INSERT INTO "Inscricoes" ("TorneioId", "UsuarioId", "CriadaEm", "Pausada") VALUES ({id}, {meuId}, {agora}, FALSE)
                 ON CONFLICT ("TorneioId", "UsuarioId") DO UPDATE SET "Pausada" = FALSE
                 """);
+            // Quem acabou de entrar ou sair vê isso logo, sem esperar o próximo aviso.
+            classificacoes.Esquecer(id);
             arena.Mudou(id);
             return Results.NoContent();
         }).RequireAuthorization();
 
-        grupo.MapPost("/{id:int}/sair", async (int id, ClaimsPrincipal eu, Banco db, Arena arena, TimeProvider relogio) =>
+        grupo.MapPost("/{id:int}/sair", async (int id, ClaimsPrincipal eu, Banco db, Arena arena, Classificacoes classificacoes, TimeProvider relogio) =>
         {
             string meuId = AmigosEndpoints.MeuId(eu);
             await ExigirAbertoAsync(db, id, relogio);
@@ -77,6 +79,8 @@ public static class TorneiosEndpoints
             {
                 await minha.ExecuteDeleteAsync();
             }
+            // Quem acabou de entrar ou sair vê isso logo, sem esperar o próximo aviso.
+            classificacoes.Esquecer(id);
             arena.Mudou(id);
             return Results.NoContent();
         }).RequireAuthorization();
@@ -117,13 +121,14 @@ public static class TorneiosEndpoints
             return new TorneioCriado(torneio.Id);
         });
 
-        moderacao.MapPost("/{id:int}/cancelar", async (int id, Banco db, TimeProvider relogio) =>
+        moderacao.MapPost("/{id:int}/cancelar", async (int id, Banco db, Classificacoes classificacoes, TimeProvider relogio) =>
         {
             DateTimeOffset agora = relogio.GetUtcNow();
             if (await db.Torneios.Where(t => t.Id == id && t.ComecaEm > agora).ExecuteDeleteAsync() == 0)
             {
                 throw new XadrezException("Só dá para cancelar um torneio que ainda não começou.");
             }
+            classificacoes.Esquecer(id);
             return Results.NoContent();
         });
     }
@@ -142,32 +147,14 @@ public static class TorneiosEndpoints
             .Select(x => new ResumoDoTorneio(x.T.Id, x.T.Nome, x.T.Minutos, x.T.Incremento, x.T.ComecaEm, x.T.TerminaEm,
                 x.T.FaseEm(agora), x.Inscritos))];
 
-    private static async Task<TorneioPublico> DescreverAsync(Banco db, Torneio torneio, string? meuId, DateTimeOffset agora)
+    private static TorneioPublico Descrever(RetratoDoTorneio retrato, string? meuId, DateTimeOffset agora)
     {
-        // Quem foi suspenso sai da classificação, como no ranking.
-        var inscritos = await db.Inscricoes
-            .Where(i => i.TorneioId == torneio.Id && i.Usuario.SuspensoEm == null)
-            .OrderBy(i => i.CriadaEm)
-            .Select(i => new { i.UsuarioId, i.Usuario.UserName, i.Pausada })
-            .ToListAsync();
-        var emJogo = await db.Partidas
-            .Where(p => p.TorneioId == torneio.Id && p.Status == StatusDaPartida.EmAndamento)
-            .Select(p => new { p.Id, p.BrancasId, p.PretasId })
-            .ToListAsync();
-        var partidaDe = emJogo.SelectMany(p => new[] { KeyValuePair.Create(p.BrancasId!, p.Id), KeyValuePair.Create(p.PretasId!, p.Id) })
-            .ToDictionary();
-        Dictionary<string, Pontuacao> placar = Placar.Somar(await db.PartidasDoTorneioAsync(torneio));
-
-        var classificacao = inscritos
-            .Select(i => (i.UserName, Id: i.UsuarioId, P: placar.GetValueOrDefault(i.UsuarioId) ?? new Pontuacao()))
-            .OrderByDescending(x => x.P.Pontos).ThenByDescending(x => x.P.Vitorias).ThenBy(x => x.P.Derrotas)
-            .Select(x => new Classificado(x.UserName!, x.P.Pontos, x.P.Vitorias, x.P.Empates, x.P.Derrotas,
-                partidaDe.GetValueOrDefault(x.Id)));
+        Torneio torneio = retrato.Torneio;
         FaseDoTorneio fase = torneio.FaseEm(agora);
         DateTimeOffset marco = fase == FaseDoTorneio.Agendado ? torneio.ComecaEm : torneio.TerminaEm;
         return new TorneioPublico(torneio.Id, torneio.Nome, torneio.Minutos, torneio.Incremento, torneio.ComecaEm,
             torneio.TerminaEm, fase, Math.Max(0, (long)(marco - agora).TotalMilliseconds),
-            inscritos.Any(i => i.UsuarioId == meuId && !i.Pausada),
-            meuId == null ? null : partidaDe.GetValueOrDefault(meuId), [.. classificacao]);
+            meuId != null && retrato.Inscritos.Contains(meuId),
+            meuId == null ? null : retrato.PartidaDe.GetValueOrDefault(meuId), retrato.Classificacao);
     }
 }

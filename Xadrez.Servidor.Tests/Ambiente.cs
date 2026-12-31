@@ -70,7 +70,11 @@ public sealed class Ambiente : IAsyncLifetime
         return new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
         {
             b.UseSetting("ConnectionStrings:Banco", conexao.ConnectionString);
-            b.UseSetting("Limites:ContaPorMinuto", "1000");
+            // Todos os clientes vêm do mesmo endereço, e aqui cada espera por mensagem é um pedido.
+            foreach (string limite in new[] { "ContaPorMinuto", "PedidosPorMinuto", "SorteiosPorMinuto", "AcoesSeguidas" })
+            {
+                b.UseSetting($"Limites:{limite}", "100000");
+            }
             b.ConfigureTestServices(s => s.AddSingleton<TimeProvider>(Relogio).AddSingleton<ICarteiro>(Emails));
         });
     }
@@ -226,6 +230,7 @@ public sealed class NoTorneio : IAsyncDisposable
 
 public sealed class NosAvisos : IAsyncDisposable
 {
+    private readonly TaskCompletionSource _fechada = new();
     private readonly Channel<bool> _avisos = Channel.CreateUnbounded<bool>();
     private readonly Channel<MensagemPublica> _mensagens = Channel.CreateUnbounded<MensagemPublica>();
     private readonly HubConnection _conexao;
@@ -233,9 +238,19 @@ public sealed class NosAvisos : IAsyncDisposable
     public NosAvisos(HubConnection conexao)
     {
         _conexao = conexao;
+        conexao.Closed += _ =>
+        {
+            _fechada.TrySetResult();
+            return Task.CompletedTask;
+        };
         conexao.On("amigos", () => _avisos.Writer.TryWrite(true));
         conexao.On<MensagemPublica>("mensagem", m => _mensagens.Writer.TryWrite(m));
     }
+
+    public bool JaFechou => _fechada.Task.IsCompleted;
+
+    /// <summary>Termina quando o servidor derruba ou recusa a conexão.</summary>
+    public Task Fechada => _fechada.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
     public async Task EsperarAsync()
     {

@@ -154,6 +154,27 @@ public sealed class TorneiosTests(Ambiente ambiente) : IClassFixture<Ambiente>
     }
 
     [Fact]
+    public async Task AClassificacaoEFeitaUmaVezParaTodos()
+    {
+        int id = await TorneioAsync();
+        Cliente ana = await InscritoAsync(id, "ana");
+        var classificacoes = ambiente.Servidor.Services.GetRequiredService<Classificacoes>();
+        RetratoDoTorneio?[] vistos = await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => classificacoes.VerAsync(id)));
+        Assert.All(vistos, v => Assert.Same(vistos[0], v));
+
+        // O que é de cada um não vai para os outros, e quem entra se vê na hora.
+        Cliente beto = await ambiente.RegistrarAsync(Unico("beto"));
+        Assert.Equal((true, false), ((await VerAsync(ana, id)).Inscrito, (await VerAsync(beto, id)).Inscrito));
+        await PostarAsync(beto, id, "entrar");
+        TorneioPublico torneio = await VerAsync(beto, id);
+        Assert.Equal((true, 2), (torneio.Inscrito, torneio.Classificacao.Count));
+
+        RetratoDoTorneio? antes = await classificacoes.VerAsync(id);
+        ambiente.Relogio.Advance(TimeSpan.FromSeconds(1));
+        Assert.NotSame(antes, await classificacoes.VerAsync(id));
+    }
+
+    [Fact]
     public async Task ArenaDoComecoAoFim()
     {
         int id = await TorneioAsync();
@@ -224,6 +245,7 @@ public sealed class TorneiosTests(Ambiente ambiente) : IClassFixture<Ambiente>
 
         // Excluir a conta não muda a classificação dos outros.
         (await beto.Http.PostAsJsonAsync("/api/conta/excluir", new { senha = "senha-segura" })).EnsureSuccessStatusCode();
+        ambiente.Relogio.Advance(TimeSpan.FromSeconds(1));
         torneio = await VerAsync(ana, id);
         Assert.Equal(2, torneio.Classificacao.Count);
         Assert.DoesNotContain(torneio.Classificacao, c => c.Nome == beto.Nome);

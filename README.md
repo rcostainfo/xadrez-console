@@ -15,6 +15,7 @@ e está evoluindo para servir de base a um site de xadrez 3D com ranking.
 | `xadrez-console` | Jogo no terminal |
 | `Xadrez.Servidor` | Contas, convites, fila, rating, relógio, moderação e partidas em tempo real (ASP.NET Core, SignalR, PostgreSQL) |
 | `Xadrez.Servidor.Tests` | Testes do servidor; precisam do banco no ar |
+| `Xadrez.Carga` | Simula jogadores para medir quanto o servidor aguenta; só na própria máquina (uso em `Program.cs`) |
 | `publicacao` | Arquivos para colocar o site no ar com Docker |
 | `xadrez-web` | Site com tabuleiro 3D e temas (React + Three.js): partida local e online |
 
@@ -96,6 +97,13 @@ dotnet run --project Xadrez.Servidor -- promover NOME
 
 A análise fica desligada até `Analise:Comando` apontar para um Stockfish instalado. Na imagem Docker ela já
 vem ligada.
+
+Ninguém decide nem vê o próprio caso, então convém ter pelo menos duas pessoas na moderação.
+
+## Limites de uso
+
+Pedidos, convites, sorteios de problemas e conexões têm um limite por jogador ou por endereço. Os valores ficam em
+`Xadrez.Servidor/Limites/Limites.cs` e podem ser trocados na configuração, como `Limites__PedidosPorMinuto=600`.
 
 ## Publicar
 

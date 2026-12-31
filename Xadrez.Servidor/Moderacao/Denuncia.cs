@@ -17,6 +17,9 @@ public enum MotivoDaDenuncia
     Outro
 }
 
+/// <summary>Separadas, para o texto de uma mensagem não se passar por fala de outra pessoa.</summary>
+public sealed record FalaDenunciada(string De, string Texto);
+
 public sealed class Denuncia
 {
     public const int TamanhoDoDetalhe = 500;
@@ -27,7 +30,7 @@ public sealed class Denuncia
     public PartidaOnline? Partida { get; init; }
 
     /// <summary>Fim da conversa denunciada: a moderação não tem acesso ao resto.</summary>
-    public string? Trecho { get; init; }
+    public IReadOnlyList<FalaDenunciada>? Trecho { get; init; }
     public required string AutorId { get; init; }
     public Usuario Autor { get; init; } = null!;
     public required string AcusadoId { get; init; }

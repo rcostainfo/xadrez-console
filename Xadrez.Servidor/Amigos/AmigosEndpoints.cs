@@ -4,6 +4,7 @@ using Npgsql;
 using Xadrez.Core;
 using Xadrez.Servidor.Contas;
 using Xadrez.Servidor.Dados;
+using Xadrez.Servidor.Limites;
 using Xadrez.Servidor.Partidas;
 
 namespace Xadrez.Servidor.Amigos;
@@ -31,14 +32,15 @@ public static class AmigosEndpoints
     public static void MapearAmigos(this IEndpointRouteBuilder app)
     {
         var grupo = app.MapGroup("/api/amigos").RequireAuthorization().ComRecusas();
+        var acoes = grupo.MapGroup("").RequireRateLimiting(LimitesDeUso.Acoes);
 
         grupo.MapGet("/", ListarAsync);
-        grupo.MapPost("/pedir", PedirAsync);
-        grupo.MapPost("/aceitar", AceitarAsync);
-        grupo.MapPost("/desafiar", DesafiarAsync);
+        acoes.MapPost("/pedir", PedirAsync);
+        acoes.MapPost("/aceitar", AceitarAsync);
+        acoes.MapPost("/desafiar", DesafiarAsync);
 
         // Também recusa um pedido recebido e desiste de um enviado.
-        grupo.MapPost("/remover", async (Pessoa pessoa, ClaimsPrincipal eu, Banco db, GerenciadorDePartidas partidas, Avisos avisos) =>
+        acoes.MapPost("/remover", async (Pessoa pessoa, ClaimsPrincipal eu, Banco db, GerenciadorDePartidas partidas, Avisos avisos) =>
         {
             Usuario outro = await BuscarAsync(db, pessoa.Nome);
             await SepararAsync(db, partidas, MeuId(eu), outro.Id);
@@ -46,7 +48,7 @@ public static class AmigosEndpoints
             return Results.NoContent();
         });
 
-        grupo.MapPost("/bloquear", async (Pessoa pessoa, ClaimsPrincipal eu, Banco db, GerenciadorDePartidas partidas, Avisos avisos) =>
+        acoes.MapPost("/bloquear", async (Pessoa pessoa, ClaimsPrincipal eu, Banco db, GerenciadorDePartidas partidas, Avisos avisos) =>
         {
             string meuId = MeuId(eu);
             Usuario outro = await BuscarAsync(db, pessoa.Nome);
@@ -62,7 +64,7 @@ public static class AmigosEndpoints
             return Results.NoContent();
         });
 
-        grupo.MapPost("/desbloquear", async (Pessoa pessoa, ClaimsPrincipal eu, Banco db, Avisos avisos) =>
+        acoes.MapPost("/desbloquear", async (Pessoa pessoa, ClaimsPrincipal eu, Banco db, Avisos avisos) =>
         {
             string meuId = MeuId(eu);
             Usuario outro = await BuscarAsync(db, pessoa.Nome);

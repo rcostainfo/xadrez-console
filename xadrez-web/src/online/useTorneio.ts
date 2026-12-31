@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from './api'
-import { criarConexao, mensagemDe } from './conexao'
+import { aoSerDerrubada, criarConexao, mensagemDe, SESSAO_ACABOU } from './conexao'
 import type { Torneio } from './torneio'
 
 export interface TorneioRecebido {
@@ -66,6 +66,12 @@ export function useTorneio(id: string, eu: string | null | undefined, aoComecarP
     })
     conexao.onreconnecting(() => setConectado(false))
     conexao.onreconnected(acompanhar)
+    conexao.onclose(() => setConectado(false))
+    aoSerDerrubada(
+      conexao,
+      () => void iniciar(),
+      () => !encerrado && setErro(SESSAO_ACABOU),
+    )
     void iniciar()
     return () => {
       encerrado = true

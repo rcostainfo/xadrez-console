@@ -1471,7 +1471,26 @@ button .contador {
 }
 
 .trecho {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+}
+
+/* O fundo mostra onde cada mensagem começa e acaba, para nenhuma imitar outra. */
+.trecho > div {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--elevado);
+}
+
+.trecho dt {
+  font-weight: 700;
+}
+
+.trecho dd {
+  margin: 0;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 /* Torneios */

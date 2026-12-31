@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.SignalR;
@@ -10,6 +9,7 @@ using Xadrez.Servidor.Contas;
 using Xadrez.Servidor.Dados;
 using Xadrez.Servidor.Email;
 using Xadrez.Servidor.Fila;
+using Xadrez.Servidor.Limites;
 using Xadrez.Servidor.Moderacao;
 using Xadrez.Servidor.Partidas;
 using Xadrez.Servidor.Problemas;
@@ -35,11 +35,13 @@ servicos.AddIdentityCore<Usuario>(o =>
     .AddEntityFrameworkStores<Banco>()
     .AddSignInManager()
     .AddUserValidator<ValidadorDeNome>()
+    .AddPasswordValidator<ValidadorDeSenha>()
     .AddErrorDescriber<ErrosEmPortugues>()
     .AddDefaultTokenProviders();
 // Validade dos links enviados por e-mail.
 servicos.Configure<DataProtectionTokenProviderOptions>(o => o.TokenLifespan = TimeSpan.FromHours(2));
-// Trocar a senha ou excluir a conta derruba as outras sessões em até este tempo.
+// Trocar a senha ou excluir a conta derruba as outras sessões em até este tempo, e na hora as
+// conexões em tempo real (ver ConexoesAbertas).
 servicos.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = TimeSpan.FromMinutes(5));
 
 // As chaves que assinam os cookies precisam sobreviver a uma atualização, ou todos sairiam da conta.
@@ -61,19 +63,17 @@ servicos.ConfigureApplicationCookie(o =>
 });
 servicos.AddAuthorization();
 
-int tentativasPorMinuto = builder.Configuration.GetValue("Limites:ContaPorMinuto", 10);
-servicos.AddRateLimiter(o =>
-{
-    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    o.AddPolicy(ContasEndpoints.LimiteDeTentativas, http => RateLimitPartition.GetFixedWindowLimiter(
-        http.Connection.RemoteIpAddress?.ToString() ?? "",
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = tentativasPorMinuto, Window = TimeSpan.FromMinutes(1) }));
-});
+var limites = Ler<OpcoesDeLimites>("Limites");
+servicos.AddSingleton(limites);
+servicos.AddRateLimiter(o => LimitesDeUso.Configurar(o, limites));
+// O maior pedido legítimo é uma mensagem de 500 caracteres.
+builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 64 * 1024);
 
 servicos.ConfigureHttpJsonOptions(o => ConfigurarJson(o.SerializerOptions));
 servicos.AddSignalR(o =>
     {
         o.AddFilter<FiltroDeErros>();
+        o.AddFilter<ConexoesAbertas>();
         o.MaximumReceiveMessageSize = 4 * 1024;
         // Percebe uma queda em até 15 s (o padrão é 30). O cliente usa os mesmos valores.
         o.KeepAliveInterval = TimeSpan.FromSeconds(5);
@@ -82,11 +82,13 @@ servicos.AddSignalR(o =>
     .AddJsonProtocol(o => ConfigurarJson(o.PayloadSerializerOptions));
 
 servicos.AddSingleton(TimeProvider.System);
+servicos.AddSingleton<ConexoesAbertas>();
 servicos.AddSingleton<Avisos>();
 servicos.AddSingleton<GerenciadorDePartidas>();
 servicos.AddHostedService<Inicializacao>();
 servicos.AddSingleton<Emparelhador>();
 servicos.AddHostedService(s => s.GetRequiredService<Emparelhador>());
+servicos.AddSingleton<Classificacoes>();
 servicos.AddSingleton<Arena>();
 servicos.AddHostedService(s => s.GetRequiredService<Arena>());
 servicos.AddProblemDetails();

@@ -14,6 +14,7 @@ namespace Xadrez.Servidor.Torneios;
 public sealed class Arena(
     IDbContextFactory<Banco> banco,
     GerenciadorDePartidas partidas,
+    Classificacoes classificacoes,
     IHubContext<TorneioHub> hub,
     TimeProvider relogio,
     ILogger<Arena> log) : BackgroundService
@@ -146,6 +147,7 @@ public sealed class Arena(
             }
             if (avisar)
             {
+                classificacoes.Esquecer(torneio.Id);
                 _ = hub.Clients.Group(Grupo(torneio.Id)).SendAsync("mudou", CancellationToken.None);
             }
         }

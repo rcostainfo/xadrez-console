@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Xadrez.Core;
 using Xadrez.Servidor.Amigos;
 using Xadrez.Servidor.Dados;
+using Xadrez.Servidor.Moderacao;
 using Xadrez.Servidor.Partidas;
 
 namespace Xadrez.Servidor.Contas;
@@ -109,7 +110,7 @@ public sealed class DadosPessoais(IDbContextFactory<Banco> banco, GerenciadorDeP
         await db.Denuncias.Where(d => d.AutorId == usuarioId)
             .ExecuteUpdateAsync(s => s.SetProperty(d => d.Detalhe, (string?)null));
         await db.Denuncias.Where(d => d.AutorId == usuarioId || d.AcusadoId == usuarioId)
-            .ExecuteUpdateAsync(s => s.SetProperty(d => d.Trecho, (string?)null));
+            .ExecuteUpdateAsync(s => s.SetProperty(d => d.Trecho, (IReadOnlyList<FalaDenunciada>?)null));
         await db.Mensagens.Where(m => m.AutorId == usuarioId || m.ParaId == usuarioId).ExecuteDeleteAsync();
 
         string nome = Usuario.PrefixoDeExcluido + RandomNumberGenerator.GetString("abcdefghijkmnpqrstuvwxyz23456789", 11);
