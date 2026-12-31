@@ -29,7 +29,7 @@ public sealed class MensagensDaConta(ICarteiro carteiro, OpcoesDoSite site, ILog
 
     public async Task ConfirmarEmailAsync(UserManager<Usuario> usuarios, Usuario usuario, string email)
     {
-        string codigo = await usuarios.GenerateChangeEmailTokenAsync(usuario, email);
+        string codigo = await usuarios.CriarParaEmailAsync(usuario, email);
         Enviar(email, "Confirme seu e-mail no Xadrez 3D", $"""
             Olá, {usuario.UserName}!
 
@@ -42,7 +42,7 @@ public sealed class MensagensDaConta(ICarteiro carteiro, OpcoesDoSite site, ILog
 
     public async Task TrocarSenhaAsync(UserManager<Usuario> usuarios, Usuario usuario)
     {
-        string codigo = await usuarios.GeneratePasswordResetTokenAsync(usuario);
+        string codigo = await usuarios.CriarParaSenhaAsync(usuario);
         Enviar(usuario.Email!, "Nova senha no Xadrez 3D", $"""
             Olá, {usuario.UserName}!
 

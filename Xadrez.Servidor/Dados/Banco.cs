@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Xadrez.Servidor.Amigos;
@@ -58,6 +59,9 @@ public sealed class Banco(DbContextOptions<Banco> opcoes) : IdentityUserContext<
         {
             d.Property(x => x.Motivo).HasConversion<string>().HasMaxLength(20);
             d.Property(x => x.Detalhe).HasMaxLength(Denuncia.TamanhoDoDetalhe);
+            d.Property(x => x.Trecho).HasConversion(
+                t => JsonSerializer.Serialize(t, JsonSerializerOptions.Default),
+                t => JsonSerializer.Deserialize<IReadOnlyList<FalaDenunciada>>(t, JsonSerializerOptions.Default));
             d.HasOne(x => x.Partida).WithMany().HasForeignKey(x => x.PartidaId);
             d.HasOne(x => x.Autor).WithMany().HasForeignKey(x => x.AutorId);
             d.HasOne(x => x.Acusado).WithMany().HasForeignKey(x => x.AcusadoId);

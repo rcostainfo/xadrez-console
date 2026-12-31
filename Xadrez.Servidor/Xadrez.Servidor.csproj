@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Problemas\problemas.csv.gz" LogicalName="problemas.csv.gz" />
+    <EmbeddedResource Include="Contas\senhas-comuns.txt" LogicalName="senhas-comuns.txt" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,6 +1,6 @@
 import { HubConnectionState, type HubConnection } from '@microsoft/signalr'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { criarConexao, mensagemDe } from './conexao'
+import { aoSerDerrubada, criarConexao, mensagemDe, SESSAO_ACABOU } from './conexao'
 import type { CorNoServidor, EstadoPublico, Frase } from './estado'
 
 export interface PartidaRecebida {
@@ -40,6 +40,7 @@ export function usePartidaOnline(id: string) {
       } catch (erro) {
         // Recusa do servidor é definitiva; queda no meio do caminho cai na reconexão automática.
         if (!encerrado && nova.state === HubConnectionState.Connected) {
+          encerrado = true
           setErroFatal(mensagemDe(erro))
           void nova.stop()
         }
@@ -53,7 +54,7 @@ export function usePartidaOnline(id: string) {
           return await acompanhar()
         } catch (erro) {
           if (encerrado) return
-          if (String(erro).includes('401')) return setErroFatal('Sua sessão expirou. Recarregue a página e entre de novo.')
+          if (String(erro).includes('401')) return setErroFatal(SESSAO_ACABOU)
           await esperar(2000)
         }
       }
@@ -63,6 +64,12 @@ export function usePartidaOnline(id: string) {
     nova.on('frase', (cor: CorNoServidor, frase: Frase) => setDita({ cor, frase }))
     nova.onreconnecting(() => setConectado(false))
     nova.onreconnected(acompanhar)
+    nova.onclose(() => setConectado(false))
+    aoSerDerrubada(
+      nova,
+      () => void iniciar(),
+      () => !encerrado && setErroFatal(SESSAO_ACABOU),
+    )
     void iniciar()
 
     return () => {

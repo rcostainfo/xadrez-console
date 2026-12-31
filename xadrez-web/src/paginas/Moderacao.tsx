@@ -17,7 +17,7 @@ interface Caso {
     motivo: MotivoDaDenuncia
     detalhe: string | null
     /** Fim da conversa denunciada. */
-    trecho: string | null
+    trecho: { de: string; texto: string }[] | null
     criadaEm: string
   }[]
 }
@@ -87,7 +87,14 @@ export function Moderacao() {
                   {d.trecho && (
                     <details>
                       <summary>Ler o fim da conversa</summary>
-                      <blockquote className="trecho">{d.trecho}</blockquote>
+                      <dl className="trecho">
+                        {d.trecho.map((fala, i) => (
+                          <div key={i}>
+                            <dt>{fala.de}</dt>
+                            <dd>{fala.texto}</dd>
+                          </div>
+                        ))}
+                      </dl>
                     </details>
                   )}
                 </li>

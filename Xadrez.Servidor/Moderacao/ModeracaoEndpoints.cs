@@ -25,7 +25,7 @@ public sealed record ResumoDaAnalise(int Partidas, int Lances, double PerdaMedia
 }
 
 public sealed record DenunciaDoCaso(string? Partida, string Autor, MotivoDaDenuncia Motivo, string? Detalhe,
-    string? Trecho, DateTimeOffset CriadaEm);
+    IReadOnlyList<FalaDenunciada>? Trecho, DateTimeOffset CriadaEm);
 public sealed record Caso(string Nome, DateTimeOffset CriadoEm, ResumoDaAnalise? Analise, bool Suspeita, IReadOnlyList<DenunciaDoCaso> Denuncias);
 public sealed record Suspenso(string Nome, string Motivo, DateTimeOffset Desde);
 public sealed record PainelDaModeracao(IReadOnlyList<Caso> Casos, IReadOnlyList<Suspenso> Suspensos);
@@ -54,6 +54,10 @@ public static class ModeracaoEndpoints
             if (await BuscarAsync(db, d.Nome) is not { } usuario)
             {
                 return Results.NotFound();
+            }
+            if (usuario.Id == MeuId(eu))
+            {
+                return Erro("Outra pessoa da moderação precisa decidir o seu caso.");
             }
             if (d.Suspender && usuario.Moderador)
             {
@@ -111,7 +115,7 @@ public static class ModeracaoEndpoints
             return Erro($"Escreva até {Denuncia.TamanhoDoDetalhe} caracteres.");
         }
         string? acusado;
-        string? trecho = null;
+        List<FalaDenunciada>? trecho = null;
         if (nova.Conversa != null)
         {
             acusado = (await BuscarAsync(db, nova.Conversa))?.Id;
@@ -123,9 +127,9 @@ public static class ModeracaoEndpoints
             {
                 return Erro("Você já denunciou esta conversa. A moderação vai avaliar.");
             }
-            var ultimas = await db.Mensagens.Entre(eu, acusado).OrderByDescending(m => m.Id).Take(MensagensNoTrecho)
-                .Select(m => new { m.Autor.UserName, m.Texto }).ToListAsync();
-            trecho = string.Join('\n', ultimas.AsEnumerable().Reverse().Select(m => $"{m.UserName}: {m.Texto}"));
+            trecho = await db.Mensagens.Entre(eu, acusado).OrderByDescending(m => m.Id).Take(MensagensNoTrecho)
+                .Select(m => new FalaDenunciada(m.Autor.UserName!, m.Texto)).ToListAsync();
+            trecho.Reverse();
         }
         else
         {
@@ -165,9 +169,13 @@ public static class ModeracaoEndpoints
         return Results.NoContent();
     }
 
-    /// <summary>Quem tem denúncia aberta ou análise suspeita, dos sinais mais fortes para os mais fracos.</summary>
-    private static async Task<PainelDaModeracao> MontarPainelAsync(Banco db, TimeProvider relogio)
+    /// <summary>
+    /// Quem tem denúncia aberta ou análise suspeita, dos sinais mais fortes para os mais fracos. O caso
+    /// de quem está olhando fica de fora, para não mostrar quem o denunciou.
+    /// </summary>
+    private static async Task<PainelDaModeracao> MontarPainelAsync(ClaimsPrincipal principal, Banco db, TimeProvider relogio)
     {
+        string eu = MeuId(principal);
         DateTimeOffset limite = relogio.GetUtcNow() - JanelaDaAnalise;
         var lados = db.Analises.Join(db.Partidas, a => a.PartidaId, p => p.Id, (a, p) => new { a, p })
             .Where(x => x.p.TerminadaEm > limite);
@@ -190,7 +198,7 @@ public static class ModeracaoEndpoints
         string[] ids = [.. porAcusado.Select(g => g.Key)
             .Union(analises.Where(a => a.Value.Suspeita).Select(a => a.Key))];
         List<Usuario> usuarios = await db.Users.AsNoTracking()
-            .Where(u => ids.Contains(u.Id) && u.SuspensoEm == null && u.ExcluidoEm == null).ToListAsync();
+            .Where(u => ids.Contains(u.Id) && u.Id != eu && u.SuspensoEm == null && u.ExcluidoEm == null).ToListAsync();
 
         var casos = usuarios.Select(u =>
         {

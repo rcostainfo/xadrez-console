@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api } from './api'
-import { criarConexao } from './conexao'
+import { aoSerDerrubada, criarConexao } from './conexao'
 import { useConta } from './conta'
 
 // Formato de AmigosEndpoints.cs.
@@ -91,10 +91,17 @@ export function ProvedorDeAmigos({ children }: { children: ReactNode }) {
       if (mensagem.de !== eu) void atualizar()
     })
     // O que aconteceu durante uma queda não é reenviado.
-    conexao.onreconnected(() => {
+    function recuperar() {
+      if (encerrado) return
       for (const ouvinte of ouvintes.current) ouvinte(null)
-      return atualizar()
-    })
+      void atualizar()
+    }
+    conexao.onreconnected(recuperar)
+    aoSerDerrubada(
+      conexao,
+      () => void iniciar().then(recuperar),
+      () => undefined,
+    )
 
     async function iniciar() {
       while (!encerrado) {

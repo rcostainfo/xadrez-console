@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Xadrez.Servidor.Dados;
+using Xadrez.Servidor.Limites;
 using Xadrez.Servidor.Ranking;
 
 namespace Xadrez.Servidor.Problemas;
@@ -51,7 +52,7 @@ public static class ProblemasEndpoints
             await db.SaveChangesAsync();
             await transacao.CommitAsync();
             return new ProximoProblema(Publicar(problema), RatingDeProblemas.De(treino));
-        });
+        }).RequireRateLimiting(LimitesDeUso.Sorteio);
 
         grupo.MapPost("/{id}/resposta", async (string id, Resposta resposta, ClaimsPrincipal eu, Banco db,
             TimeProvider relogio) =>

@@ -97,6 +97,13 @@ dotnet run --project Xadrez.Servidor -- promover NOME
 A análise fica desligada até `Analise:Comando` apontar para um Stockfish instalado. Na imagem Docker ela já
 vem ligada.
 
+Ninguém decide nem vê o próprio caso, então convém ter pelo menos duas pessoas na moderação.
+
+## Limites de uso
+
+Pedidos, convites, sorteios de problemas e conexões têm um limite por jogador ou por endereço. Os valores ficam em
+`Xadrez.Servidor/Limites/Limites.cs` e podem ser trocados na configuração, como `Limites__PedidosPorMinuto=600`.
+
 ## Publicar
 
 Em um servidor Linux com Docker e um domínio apontando para ele:
