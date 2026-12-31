@@ -1,0 +1,76 @@
+name: Testes
+
+on:
+  pull_request:
+  push:
+    branches: [develop, master]
+
+permissions:
+  contents: read
+
+# Um envio novo no mesmo PR cancela a execução anterior.
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  servidor:
+    name: Regras e servidor
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      # O mesmo banco do compose.yaml, para os testes não precisarem de configuração.
+      banco:
+        image: postgres:18
+        env:
+          POSTGRES_USER: xadrez
+          POSTGRES_PASSWORD: xadrez
+          POSTGRES_DB: xadrez
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U xadrez" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+      - run: dotnet build xadrez-console.sln
+      - run: dotnet test xadrez-console.sln --no-build
+      - name: Conferir se falta alguma migração
+        run: |
+          dotnet tool restore
+          dotnet ef migrations has-pending-model-changes --project Xadrez.Servidor --no-build
+
+  web:
+    name: Site
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: xadrez-web
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: xadrez-web/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  imagem:
+    name: Imagem de produção
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Só confere se ela monta; nada é publicado.
+      - run: docker build .
