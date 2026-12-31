@@ -88,6 +88,7 @@ servicos.AddSingleton<GerenciadorDePartidas>();
 servicos.AddHostedService<Inicializacao>();
 servicos.AddSingleton<Emparelhador>();
 servicos.AddHostedService(s => s.GetRequiredService<Emparelhador>());
+servicos.AddSingleton<Classificacoes>();
 servicos.AddSingleton<Arena>();
 servicos.AddHostedService(s => s.GetRequiredService<Arena>());
 servicos.AddProblemDetails();
