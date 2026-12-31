@@ -1,5 +1,6 @@
 :root {
   color-scheme: dark;
+  /* Cores do tema clássico; ProvedorDeTema troca pelas do tema escolhido. */
   --fundo: #15302b;
   --painel: #0e2420;
   --elevado: #1f443c;
@@ -7,6 +8,7 @@
   --texto: #f3f7f4;
   --suave: #a9c4bb;
   --destaque: #2fd0a0;
+  --sobre-destaque: #06241c;
   --perigo: #c93a28;
 }
 
@@ -208,7 +210,7 @@ button:disabled {
 
 /* Sobre o painel escuro, as pretas precisam de um tom mais claro. */
 .jogador .silhueta.b path {
-  fill: #8f5a3a;
+  fill: color-mix(in srgb, var(--pretas), var(--contorno-pretas) 40%);
 }
 
 .saldo {
@@ -257,12 +259,12 @@ button:disabled {
 .principal,
 .botao.principal {
   background: var(--destaque);
-  color: #06241c;
+  color: var(--sobre-destaque);
 }
 
 button.principal:hover:not(:disabled),
 .botao.principal:hover {
-  background: #5fe0ba;
+  background: color-mix(in srgb, var(--destaque), white 25%);
 }
 
 .opcoes-jogo label {
@@ -324,7 +326,7 @@ button.principal:hover:not(:disabled),
   align-items: flex-start;
   justify-content: center;
   padding: 48px max(5vw, 16px);
-  background: #7d4a2a;
+  background: var(--escura);
 }
 
 .inicio h1 {
@@ -343,7 +345,7 @@ button.principal:hover:not(:disabled),
   display: flex;
   width: 100%;
   max-width: 520px;
-  border-bottom: 10px solid #dcb67f;
+  border-bottom: 10px solid var(--clara);
 }
 
 .pecas-capa .silhueta {
@@ -397,7 +399,7 @@ button.principal:hover:not(:disabled),
   width: 100%;
   height: 46px;
   padding: 0 12px;
-  border: 1px solid #6d948a;
+  border: 1px solid var(--suave);
   border-radius: 10px;
   background: var(--fundo);
   color: inherit;
@@ -654,13 +656,87 @@ a {
 }
 
 .silhueta.w path {
-  fill: #fff6e4;
-  stroke: #3b2114;
+  fill: var(--brancas);
+  stroke: var(--contorno-brancas);
 }
 
 .silhueta.b path {
-  fill: #2a1510;
-  stroke: #e9cfa6;
+  fill: var(--pretas);
+  stroke: var(--contorno-pretas);
+}
+
+.temas {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.temas legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: 600;
+}
+
+.temas > div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.temas label,
+.opcoes-jogo .temas label {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  min-height: 0;
+  font-size: 15px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.temas input,
+.opcoes-jogo .temas input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.temas .amostra {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  overflow: hidden;
+  border-radius: 10px;
+  background: linear-gradient(90deg, var(--escura) 50%, var(--clara) 50%);
+}
+
+.temas .silhueta {
+  width: 100%;
+  height: 48px;
+  padding: 5px 0;
+}
+
+.temas input:checked + .amostra {
+  outline: 3px solid var(--texto);
+  outline-offset: 2px;
+}
+
+.temas input:focus-visible + .amostra {
+  outline: 3px solid var(--destaque);
+  outline-offset: 2px;
+}
+
+.opcoes-jogo .temas {
+  margin-bottom: 12px;
+}
+
+.inicio .temas {
+  width: 100%;
+  max-width: 340px;
+  margin-top: 24px;
 }
 
 /* Tabuleiro 2D */

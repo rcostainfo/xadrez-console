@@ -4,6 +4,7 @@ import {
   LatheGeometry,
   Shape,
   SphereGeometry,
+  TorusGeometry,
   Vector2,
   type BufferGeometry,
 } from 'three'
@@ -26,7 +27,7 @@ export function criarGeometriaDeClique(forma: Forma): BufferGeometry {
 /** Junta todas as partes da peça em uma geometria só, para desenhá-la de uma vez. */
 export function criarGeometria(forma: Forma): BufferGeometry {
   const partes: BufferGeometry[] = [
-    new LatheGeometry(forma.perfil.map(([x, y]) => new Vector2(x, y)), 40),
+    new LatheGeometry(forma.perfil.map(([x, y]) => new Vector2(x, y)), forma.facetas ?? 40),
   ]
 
   if (forma.contorno) {
@@ -75,8 +76,16 @@ export function criarGeometria(forma: Forma): BufferGeometry {
     )
   }
 
+  for (const { raio, espessura, y, inclinacao } of forma.aneis ?? []) {
+    partes.push(
+      new TorusGeometry(raio, espessura, 8, 40).rotateX(Math.PI / 2).rotateZ(inclinacao).translate(0, y, 0),
+    )
+  }
+
   const soltas = partes.map((parte) => (parte.index ? parte.toNonIndexed() : parte))
   const unida = mergeGeometries(soltas)
+  // Sem vértices compartilhados, cada face recebe a própria normal e a quina fica viva.
+  if (forma.facetas) unida.computeVertexNormals()
   for (const parte of [...partes, ...soltas]) parte.dispose()
   return unida
 }

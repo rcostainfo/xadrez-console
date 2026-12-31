@@ -1,12 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'wouter'
 import { FormularioDeConta } from '../interface/FormularioDeConta'
+import { SeletorDeTema } from '../interface/SeletorDeTema'
 import { Silhueta } from '../interface/Silhueta'
 import { api } from '../online/api'
 import { useConta } from '../online/conta'
 import { descreverRitmo, desfechoDe, type ResumoDaPartida } from '../online/estado'
 import { useFila, type Ritmo } from '../online/useFila'
-import { classico } from '../temas/classico'
+import { useTema } from '../temas'
 
 type Modo = 'ranqueada' | 'convite'
 
@@ -32,24 +33,29 @@ const RITMOS: Record<Modo, [minutos: number, incremento: number][]> = {
 
 export function Inicio() {
   const { eu, sair } = useConta()
+  const { tema } = useTema()
   return (
     <main className="inicio">
       <header>
         <div className="pecas-capa" aria-hidden>
           {(['r', 'n', 'b', 'q', 'k'] as const).map((tipo) => (
-            <Silhueta key={tipo} tipo={tipo} cor="w" tema={classico} />
+            <Silhueta key={tipo} tipo={tipo} cor="w" tema={tema} />
           ))}
         </div>
         <h1>Xadrez 3D</h1>
-        <p>Suba no ranking, chame um amigo por link ou jogue a dois neste aparelho.</p>
+        <p>Suba no ranking, chame um amigo por link ou treine contra o computador.</p>
         <div className="atalhos">
           <Link href="/ranking" className="botao">
             Ver ranking
           </Link>
+          <Link href="/computador" className="botao">
+            Jogar contra o computador
+          </Link>
           <Link href="/local" className="botao">
-            Jogar neste aparelho
+            Dois no mesmo aparelho
           </Link>
         </div>
+        <SeletorDeTema />
       </header>
       <div className="colunas">
         {eu === null && <FormularioDeConta chamada="Com uma conta você joga pela internet." />}

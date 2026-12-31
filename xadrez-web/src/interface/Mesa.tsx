@@ -2,9 +2,10 @@ import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'wouter'
 import { gravar, ler } from '../jogo/armazenamento'
 import { adversaria, type Casa, type Cor, type Estado, type Lance } from '../jogo/partida'
-import { classico } from '../temas/classico'
+import { useTema } from '../temas'
 import type { Tema } from '../temas/tema'
 import { EscolhaPromocao } from './EscolhaPromocao'
+import { SeletorDeTema } from './SeletorDeTema'
 import { Tabuleiro2D } from './Tabuleiro2D'
 
 // O three.js só é baixado se a visão 3D for usada.
@@ -47,7 +48,7 @@ interface Props {
 
 /** Tabuleiro com seus controles de visão, comum à partida local e à online. */
 export function Mesa({ estado, minhaCor, podeJogar, aoJogar, children }: Props) {
-  const tema = classico
+  const { tema } = useTema()
   const [preferencias, setPreferencias] = useState<Preferencias>(() => ({
     ...PADRAO,
     ...ler<Partial<Preferencias>>(CHAVE_PREFERENCIAS),
@@ -135,6 +136,7 @@ export function Mesa({ estado, minhaCor, podeJogar, aoJogar, children }: Props) 
       <div className="lateral">
         {children(lado, tema)}
         <div className="opcoes-jogo">
+          <SeletorDeTema />
           {!minhaCor && (
             <label>
               <input

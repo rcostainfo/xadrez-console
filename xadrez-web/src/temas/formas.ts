@@ -9,18 +9,21 @@ export interface Forma {
   /** Metade direita da peça, da base ao topo, girada em torno do eixo vertical. */
   perfil: Ponto[]
   altura: number
+  /** Número de faces planas em volta da peça; sem isto, ela é lisa. */
+  facetas?: number
   /** Contorno lateral fechado, extrudado sobre a base (cabeça do cavalo). */
   contorno?: Ponto[]
   /** Dentes no alto da torre. */
   ameias?: { raio: number; espessura: number; base: number; altura: number; quantidade: number }
   /** Bolinhas da coroa da dama. */
   perolas?: { raio: number; distancia: number; y: number; quantidade: number }
-  /** Cruz do rei. */
   cruz?: { base: number; altura: number; largura: number; espessura: number }
+  /** Anéis em órbita da peça, com inclinação em radianos. */
+  aneis?: { raio: number; espessura: number; y: number; inclinacao: number }[]
 }
 
 /** Curva quadrática de a até b puxada por c, sem repetir o ponto inicial. */
-function curva(a: Ponto, c: Ponto, b: Ponto, passos = 8): Ponto[] {
+export function curva(a: Ponto, c: Ponto, b: Ponto, passos = 8): Ponto[] {
   return Array.from({ length: passos }, (_, i) => {
     const t = (i + 1) / passos
     const em = (k: 0 | 1) => (1 - t) ** 2 * a[k] + 2 * t * (1 - t) * c[k] + t ** 2 * b[k]
@@ -29,7 +32,7 @@ function curva(a: Ponto, c: Ponto, b: Ponto, passos = 8): Ponto[] {
 }
 
 /** Arco de esfera centrado no eixo, do ângulo inicial (graus) até o topo. */
-function esfera(y: number, raio: number, inicio: number, passos = 12): Ponto[] {
+export function esfera(y: number, raio: number, inicio: number, passos = 12): Ponto[] {
   return Array.from({ length: passos + 1 }, (_, i) => {
     const angulo = ((inicio + ((90 - inicio) * i) / passos) * Math.PI) / 180
     return [Math.max(0, Math.cos(angulo) * raio), y + Math.sin(angulo) * raio] as const
@@ -165,6 +168,11 @@ export function silhueta(forma: Forma): string {
     const { base, altura, largura, espessura } = forma.cruz
     partes.push(retangulo(-espessura / 2, base, espessura, altura))
     partes.push(retangulo(-largura / 2, base + altura * 0.45, largura, espessura))
+  }
+  for (const { raio, espessura, y, inclinacao } of forma.aneis ?? []) {
+    const [cos, sen] = [Math.cos(inclinacao), Math.sin(inclinacao)]
+    const canto = (u: number, v: number): Ponto => [u * raio * cos - v * espessura * sen, y + u * raio * sen + v * espessura * cos]
+    partes.push(poligono([canto(-1, -1), canto(1, -1), canto(1, 1), canto(-1, 1)]))
   }
   return partes.join('')
 }

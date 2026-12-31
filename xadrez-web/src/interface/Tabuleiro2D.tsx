@@ -32,8 +32,6 @@ export function Tabuleiro2D({ estado, tema, lado, selecionada, destinos, aoEscol
   }
 
   const estilo = {
-    '--clara': tema.tabuleiro.clara.base,
-    '--escura': tema.tabuleiro.escura.base,
     '--ultimo': tema.marcas.ultimo,
     '--destino': tema.marcas.destino,
     '--xeque': tema.marcas.xeque,

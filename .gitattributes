@@ -1,0 +1,4 @@
+* text=auto
+
+# Arquivos de terceiros, mantidos byte a byte.
+xadrez-web/public/stockfish/** -text

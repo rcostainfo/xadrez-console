@@ -6,6 +6,7 @@ import type { Casa, Cor, Destino, Estado, TipoPeca } from '../jogo/partida'
 import type { Forma } from '../temas/formas'
 import type { Tema } from '../temas/tema'
 import { Camera } from './Camera'
+import { Cenario } from './Cenario'
 import { criarGeometria, criarGeometriaDeClique } from './geometria'
 import { Peca3D } from './Peca3D'
 import { casaNoPonto, centroDaCasa } from './posicao'
@@ -41,8 +42,7 @@ export default function Cena3D(props: Props) {
       camera={{ fov: 35, near: 0.5, far: 80 }}
       aria-hidden
     >
-      <color attach="background" args={[tema.fundo]} />
-      <fog attach="fog" args={[tema.fundo, 22, 46]} />
+      <color attach="background" args={[tema.interface.fundo]} />
       <Conteudo {...props} />
     </Canvas>
   )
@@ -58,10 +58,17 @@ function Conteudo(props: Props) {
 
   const materiais = useMemo(() => {
     const criar = (cor: Cor) => {
-      const { cor: color, rugosidade: roughness, metal: metalness, verniz: clearcoat } = tema.pecas[cor]
+      const { cor: color, rugosidade: roughness, metal: metalness, verniz: clearcoat, brilho } = tema.pecas[cor]
+      const comum = {
+        color,
+        roughness,
+        metalness,
+        emissive: brilho?.cor ?? '#000000',
+        emissiveIntensity: brilho?.intensidade ?? 0,
+      }
       return leve
-        ? new MeshStandardMaterial({ color, roughness, metalness })
-        : new MeshPhysicalMaterial({ color, roughness, metalness, clearcoat, clearcoatRoughness: 0.25 })
+        ? new MeshStandardMaterial(comum)
+        : new MeshPhysicalMaterial({ ...comum, clearcoat, clearcoatRoughness: 0.25 })
     }
     return { w: criar('w'), b: criar('b') }
   }, [tema, leve])
@@ -106,10 +113,7 @@ function Conteudo(props: Props) {
         <Lightformer position={[7, 5, 4]} scale={[3, 6, 1]} intensity={0.8} color="#dcebff" />
       </Environment>
 
-      <mesh rotation-x={-Math.PI / 2} position-y={-0.32} receiveShadow raycast={() => null}>
-        <circleGeometry args={[60, 48]} />
-        <meshStandardMaterial color={tema.mesa} roughness={1} envMapIntensity={0.3} />
-      </mesh>
+      <Cenario tema={tema} />
       <mesh position-y={-0.165} castShadow receiveShadow raycast={() => null}>
         <boxGeometry args={[LADO_TABULEIRO, 0.31, LADO_TABULEIRO]} />
         <meshStandardMaterial color={tema.tabuleiro.moldura.base} roughness={0.55} />
