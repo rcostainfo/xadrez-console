@@ -156,4 +156,5 @@ export const espacial: Tema = {
   },
   marcas: { destino: '#3df0b5', selecao: '#3df0b5', ultimo: '#ffd45e', xeque: '#ff6a2b' },
   luz: { ambiente: 0.6, principal: 2.8, cor: '#e8eeff' },
+  som: { tom: 520, onda: 'sine', cauda: 0.28, estalo: 0.25 },
 }

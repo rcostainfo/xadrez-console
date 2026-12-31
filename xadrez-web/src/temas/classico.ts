@@ -42,4 +42,5 @@ export const classico: Tema = {
   },
   marcas: { destino: '#2fd0a0', selecao: '#2fd0a0', ultimo: '#f4e06a', xeque: '#e8432e' },
   luz: { ambiente: 0.55, principal: 2.6, cor: '#fff1dc' },
+  som: { tom: 190, onda: 'sine', cauda: 0.09, estalo: 0.8 },
 }

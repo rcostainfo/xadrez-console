@@ -2,7 +2,7 @@ import { Environment, Lightformer } from '@react-three/drei'
 import { Canvas, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import { MeshPhysicalMaterial, MeshStandardMaterial, type BufferGeometry } from 'three'
-import type { Casa, Cor, Destino, Estado, Lance, TipoPeca } from '../jogo/partida'
+import { reiDerrotado, type Casa, type Cor, type Destino, type Estado, type Lance, type TipoPeca } from '../jogo/partida'
 import type { Forma } from '../temas/formas'
 import type { Tema } from '../temas/tema'
 import { Camera } from './Camera'
@@ -76,6 +76,8 @@ function Conteudo(props: Props) {
   }, [tema, leve])
   useEffect(() => () => Object.values(materiais).forEach((m) => m.dispose()), [materiais])
 
+  const derrotado = reiDerrotado(estado)
+
   function clicar(evento: ThreeEvent<MouseEvent>) {
     evento.stopPropagation()
     if (evento.delta > TOLERANCIA_CLIQUE) return
@@ -146,6 +148,7 @@ function Conteudo(props: Props) {
           geometria={geometrias[peca.tipo]}
           geometriaDeClique={geometriasDeClique[peca.tipo]}
           material={materiais[peca.cor]}
+          tombada={peca.id === derrotado?.id}
           semMovimento={semMovimento}
           aoClicar={clicar}
         />

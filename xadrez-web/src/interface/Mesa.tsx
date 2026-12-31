@@ -1,7 +1,8 @@
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'wouter'
 import { gravar, ler } from '../jogo/armazenamento'
 import { adversaria, type Casa, type Cor, type Estado, type Lance } from '../jogo/partida'
+import { somDaMudanca, tocar } from '../jogo/sons'
 import { useTema } from '../temas'
 import type { Tema } from '../temas/tema'
 import { EscolhaPromocao } from './EscolhaPromocao'
@@ -17,6 +18,7 @@ interface Preferencias {
   visao: Visao
   girar: boolean
   leve: boolean
+  som: boolean
 }
 
 const VISOES: [Visao, string][] = [
@@ -25,7 +27,7 @@ const VISOES: [Visao, string][] = [
   ['2d', '2D'],
 ]
 const CHAVE_PREFERENCIAS = 'xadrez.preferencias'
-const PADRAO: Preferencias = { visao: '3d', girar: false, leve: false }
+const PADRAO: Preferencias = { visao: '3d', girar: false, leve: false, som: true }
 
 const temWebGL = (() => {
   try {
@@ -61,6 +63,14 @@ export function Mesa({ estado, minhaCor, podeJogar, aoJogar, sugestao = null, ch
   const [recentralizar, setRecentralizar] = useState(0)
 
   useEffect(() => gravar(CHAVE_PREFERENCIAS, preferencias), [preferencias])
+
+  const anterior = useRef(estado)
+  useEffect(() => {
+    const som = somDaMudanca(anterior.current, estado)
+    anterior.current = estado
+    if (som && preferencias.som) tocar(som, tema.som)
+    // Só um lance novo faz barulho; trocar de tema ou ligar o som, não.
+  }, [estado])
 
   const visao = temWebGL ? preferencias.visao : '2d'
   const ladoBase = minhaCor ?? (preferencias.girar ? estado.vez : 'w')
@@ -156,6 +166,10 @@ export function Mesa({ estado, minhaCor, podeJogar, aoJogar, sugestao = null, ch
               onChange={(e) => preferir({ leve: e.target.checked })}
             />
             Gráficos leves
+          </label>
+          <label>
+            <input type="checkbox" checked={preferencias.som} onChange={(e) => preferir({ som: e.target.checked })} />
+            Sons
           </label>
           {!temWebGL && <p>Este navegador não oferece WebGL 2, então só a visão 2D está disponível.</p>}
         </div>

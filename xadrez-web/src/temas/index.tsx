@@ -1,11 +1,14 @@
 import { createContext, useContext, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
 import { gravar, ler } from '../jogo/armazenamento'
 import { classico } from './classico'
+import { cyberpunk } from './cyberpunk'
+import { egito } from './egito'
 import { espacial } from './espacial'
+import { gelo } from './gelo'
 import { medieval } from './medieval'
 import type { Tema } from './tema'
 
-export const TEMAS: readonly Tema[] = [classico, medieval, espacial]
+export const TEMAS: readonly Tema[] = [classico, medieval, espacial, gelo, egito, cyberpunk]
 
 const CHAVE = 'xadrez.tema'
 

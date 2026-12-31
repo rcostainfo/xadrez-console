@@ -31,6 +31,17 @@ export interface CoresDaInterface {
   sobreDestaque: string
 }
 
+/** Som de uma peça tocando o tabuleiro. */
+export interface Timbre {
+  /** Frequência principal, em hertz. */
+  tom: number
+  onda: OscillatorType
+  /** Quanto o som demora a sumir, em segundos. */
+  cauda: number
+  /** Volume do estalo inicial, de 0 a 1. */
+  estalo: number
+}
+
 /** Tudo o que muda de um tema para outro. A lógica do jogo não conhece nada disto. */
 export interface Tema {
   id: string
@@ -38,14 +49,15 @@ export interface Tema {
   formas: Record<TipoPeca, Forma>
   pecas: { w: MaterialPeca; b: MaterialPeca }
   tabuleiro: {
-    acabamento: 'madeira' | 'pedra' | 'painel'
+    acabamento: 'madeira' | 'pedra' | 'painel' | 'gelo' | 'circuito'
     clara: Superficie
     escura: Superficie
     moldura: Superficie
     letras: string
   }
-  cenario: { tipo: 'mesa' | 'castelo' | 'espaco'; mesa: string }
+  cenario: { tipo: 'mesa' | 'castelo' | 'espaco' | 'gelo' | 'deserto' | 'cidade'; mesa: string }
   interface: CoresDaInterface
   marcas: { destino: string; selecao: string; ultimo: string; xeque: string }
   luz: { ambiente: number; principal: number; cor: string }
+  som: Timbre
 }

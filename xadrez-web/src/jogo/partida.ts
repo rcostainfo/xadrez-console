@@ -93,6 +93,10 @@ export function reduzir(registro: Registro, acao: Acao): Registro {
   }
 }
 
+/** Rei de quem perdeu, se a partida acabou com um vencedor. */
+export const reiDerrotado = ({ fim, pecas }: Estado): PecaEmJogo | undefined =>
+  fim?.vencedor ? pecas.find((p) => p.tipo === 'k' && p.cor !== fim.vencedor) : undefined
+
 /** Refaz a partida a partir do registro. Lança erro se algum lance for ilegal. */
 export function calcularEstado(registro: Registro): Estado {
   const jogo = new Chess(registro.fen)

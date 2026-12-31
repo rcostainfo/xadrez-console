@@ -9,7 +9,10 @@ export interface Forma {
   /** Metade direita da peça, da base ao topo, girada em torno do eixo vertical. */
   perfil: Ponto[]
   altura: number
-  /** Número de faces planas em volta da peça; sem isto, ela é lisa. */
+  /**
+   * Número de faces planas em volta da peça; sem isto, ela é lisa. Com 4, ela fica alinhada às
+   * casas, e o perfil mede as quinas.
+   */
   facetas?: number
   /** Contorno lateral fechado, extrudado sobre a base (cabeça do cavalo). */
   contorno?: Ponto[]
@@ -17,6 +20,8 @@ export interface Forma {
   ameias?: { raio: number; espessura: number; base: number; altura: number; quantidade: number }
   /** Bolinhas da coroa da dama. */
   perolas?: { raio: number; distancia: number; y: number; quantidade: number }
+  /** Pontas agudas em volta da coroa. */
+  pontas?: { raio: number; distancia: number; y: number; altura: number; quantidade: number }
   cruz?: { base: number; altura: number; largura: number; espessura: number }
   /** Anéis em órbita da peça, com inclinação em radianos. */
   aneis?: { raio: number; espessura: number; y: number; inclinacao: number }[]
@@ -149,9 +154,10 @@ export function silhueta(forma: Forma): string {
   const circulo = (x: number, y: number, r: number) =>
     `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`
 
-  const partes = [
-    poligono([...forma.perfil, ...forma.perfil.map(([x, y]) => [-x, y] as const).reverse()]),
-  ]
+  // De frente, uma peça quadrada mostra a face, mais estreita que a distância entre as quinas.
+  const largura = forma.facetas === 4 ? Math.SQRT1_2 : 1
+  const direita = forma.perfil.map(([x, y]) => [x * largura, y] as const)
+  const partes = [poligono([...direita, ...direita.map(([x, y]) => [-x, y] as const).reverse()])]
   if (forma.contorno) partes.push(poligono(forma.contorno))
   if (forma.ameias) {
     const { raio, base, altura } = forma.ameias
@@ -163,6 +169,13 @@ export function silhueta(forma: Forma): string {
   if (forma.perolas) {
     const { raio, distancia, y } = forma.perolas
     for (const k of [-1, -0.5, 0.5, 1]) partes.push(circulo(k * distancia, y, raio * 1.2))
+  }
+  if (forma.pontas) {
+    const { raio, distancia, y, altura } = forma.pontas
+    for (const k of [-1, -0.5, 0.5, 1]) {
+      const x = k * distancia
+      partes.push(poligono([[x - raio, y], [x + raio, y], [x, y + altura]]))
+    }
   }
   if (forma.cruz) {
     const { base, altura, largura, espessura } = forma.cruz
