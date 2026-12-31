@@ -10,7 +10,16 @@ interface Caso {
   criadoEm: string
   analise: { partidas: number; lances: number; perdaMedia: number; acerto: number } | null
   suspeita: boolean
-  denuncias: { partida: string; autor: string; motivo: MotivoDaDenuncia; detalhe: string | null; criadaEm: string }[]
+  denuncias: {
+    /** null se a denúncia é de uma conversa. */
+    partida: string | null
+    autor: string
+    motivo: MotivoDaDenuncia
+    detalhe: string | null
+    /** Fim da conversa denunciada. */
+    trecho: string | null
+    criadaEm: string
+  }[]
 }
 
 interface Painel {
@@ -73,8 +82,14 @@ export function Moderacao() {
               {caso.denuncias.map((d) => (
                 <li key={`${d.partida}${d.autor}`}>
                   <strong>{MOTIVOS_DE_DENUNCIA.find(([id]) => id === d.motivo)![1]}</strong>, por {d.autor} em{' '}
-                  {data(d.criadaEm)}. <Link href={`/partida/${d.partida}`}>Ver partida</Link>
+                  {data(d.criadaEm)}. {d.partida && <Link href={`/partida/${d.partida}`}>Ver partida</Link>}
                   {d.detalhe && <blockquote>{d.detalhe}</blockquote>}
+                  {d.trecho && (
+                    <details>
+                      <summary>Ler o fim da conversa</summary>
+                      <blockquote className="trecho">{d.trecho}</blockquote>
+                    </details>
+                  )}
                 </li>
               ))}
             </ul>

@@ -1,13 +1,21 @@
 import { HubConnectionState, type HubConnection } from '@microsoft/signalr'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { criarConexao, mensagemDe } from './conexao'
-import type { EstadoPublico } from './estado'
+import type { CorNoServidor, EstadoPublico, Frase } from './estado'
 
 export interface PartidaRecebida {
   estado: EstadoPublico
   /** Instante local (performance.now) em que o estado chegou; os relógios contam a partir dele. */
   recebidoEm: number
 }
+
+export interface FraseDita {
+  cor: CorNoServidor
+  frase: Frase
+}
+
+/** Tempo que uma frase fica na tela. */
+const DURACAO_DA_FRASE_MS = 6000
 
 const esperar = (ms: number) => new Promise((pronto) => setTimeout(pronto, ms))
 
@@ -17,6 +25,7 @@ export function usePartidaOnline(id: string) {
   const [conectado, setConectado] = useState(false)
   const [erroFatal, setErroFatal] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
+  const [dita, setDita] = useState<FraseDita | null>(null)
   const conexao = useRef<HubConnection | null>(null)
 
   useEffect(() => {
@@ -51,6 +60,7 @@ export function usePartidaOnline(id: string) {
     }
 
     nova.on('estado', (estado: EstadoPublico) => setPartida({ estado, recebidoEm: performance.now() }))
+    nova.on('frase', (cor: CorNoServidor, frase: Frase) => setDita({ cor, frase }))
     nova.onreconnecting(() => setConectado(false))
     nova.onreconnected(acompanhar)
     void iniciar()
@@ -60,6 +70,12 @@ export function usePartidaOnline(id: string) {
       void nova.stop()
     }
   }, [id])
+
+  useEffect(() => {
+    if (!dita) return
+    const fim = setTimeout(() => setDita(null), DURACAO_DA_FRASE_MS)
+    return () => clearTimeout(fim)
+  }, [dita])
 
   /** Executa uma ação no servidor. Devolve false, com um aviso na tela, se ela não valeu. */
   const chamar = useCallback(async (metodo: string, ...argumentos: unknown[]): Promise<boolean> => {
@@ -73,5 +89,5 @@ export function usePartidaOnline(id: string) {
     }
   }, [])
 
-  return { partida, conectado, erroFatal, aviso, chamar }
+  return { partida, dita, conectado, erroFatal, aviso, chamar }
 }

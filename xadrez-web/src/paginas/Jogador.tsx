@@ -86,6 +86,9 @@ function Relacao({ nome }: { nome: string }) {
       {relacao === 'amigo' && (
         <>
           <Desafiar nome={nome} />
+          <Link href={`/amigos/${nome}`} className="botao">
+            Conversar
+          </Link>
           <BotaoDeAmizade acao="remover" nome={nome} rotulo="Desfazer amizade" confirmar />
         </>
       )}

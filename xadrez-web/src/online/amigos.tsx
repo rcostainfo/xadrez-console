@@ -10,7 +10,19 @@ export interface Amigo {
   online: boolean
   /** Partida em andamento, para assistir. */
   partida: string | null
+  naoLidas: number
 }
+
+export interface Mensagem {
+  id: number
+  de: string
+  para: string
+  texto: string
+  enviadaEm: string
+}
+
+/** Recebe cada mensagem nova; null quando a conexão voltou e algo pode ter se perdido. */
+type Ouvinte = (mensagem: Mensagem | null) => void
 
 export interface Desafio {
   partida: string
@@ -36,6 +48,10 @@ export function relacaoCom(lista: ListaDeAmigos, nome: string): Relacao {
   return lista.bloqueados.includes(nome) ? 'bloqueado' : 'nenhuma'
 }
 
+/** Tudo o que espera uma atitude minha. */
+export const contarPendentes = ({ recebidos, desafios, amigos }: ListaDeAmigos) =>
+  recebidos.length + desafios.length + amigos.reduce((soma, a) => soma + a.naoLidas, 0)
+
 export type AcaoDeAmizade = 'pedir' | 'aceitar' | 'remover' | 'bloquear' | 'desbloquear'
 
 interface Contexto {
@@ -43,6 +59,8 @@ interface Contexto {
   lista: ListaDeAmigos | null
   agir: (acao: AcaoDeAmizade, nome: string) => Promise<void>
   atualizar: () => Promise<void>
+  /** Acompanha as mensagens até a função devolvida ser chamada. */
+  ouvir: (ouvinte: Ouvinte) => () => void
 }
 
 const ContextoDeAmigos = createContext<Contexto>(null!)
@@ -54,6 +72,7 @@ export function ProvedorDeAmigos({ children }: { children: ReactNode }) {
   const { eu } = useConta()
   const [lista, setLista] = useState<ListaDeAmigos | null>(null)
   const pedido = useRef(0)
+  const ouvintes = useRef(new Set<Ouvinte>())
 
   const atualizar = useCallback(async () => {
     // Duas buscas podem voltar fora de ordem; só a última vale.
@@ -67,8 +86,15 @@ export function ProvedorDeAmigos({ children }: { children: ReactNode }) {
     let encerrado = false
     const conexao = criarConexao('/hub/avisos')
     conexao.on('amigos', atualizar)
+    conexao.on('mensagem', (mensagem: Mensagem) => {
+      for (const ouvinte of ouvintes.current) ouvinte(mensagem)
+      if (mensagem.de !== eu) void atualizar()
+    })
     // O que aconteceu durante uma queda não é reenviado.
-    conexao.onreconnected(atualizar)
+    conexao.onreconnected(() => {
+      for (const ouvinte of ouvintes.current) ouvinte(null)
+      return atualizar()
+    })
 
     async function iniciar() {
       while (!encerrado) {
@@ -96,6 +122,10 @@ export function ProvedorDeAmigos({ children }: { children: ReactNode }) {
     () => ({
       lista,
       atualizar,
+      ouvir: (ouvinte) => {
+        ouvintes.current.add(ouvinte)
+        return () => void ouvintes.current.delete(ouvinte)
+      },
       agir: async (acao, nome) => {
         await api(`/amigos/${acao}`, { nome })
         await atualizar()

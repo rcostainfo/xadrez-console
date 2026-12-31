@@ -8,7 +8,7 @@ namespace Xadrez.Servidor.Amigos;
 
 /// <summary>
 /// Canal aberto em qualquer página do site. O cliente recebe "amigos", sem conteúdo, quando deve
-/// pedir de novo a lista de amigos, pedidos e desafios.
+/// pedir de novo a lista de amigos, pedidos e desafios, e "mensagem" com cada mensagem que envia ou recebe.
 /// </summary>
 [Authorize]
 public sealed class AvisosHub(Avisos avisos) : Hub
@@ -66,6 +66,10 @@ public sealed class Avisos(IHubContext<AvisosHub> hub, IDbContextFactory<Banco> 
 
     // Não espera o envio: um cliente lento não pode atrasar quem provocou a mudança.
     public void Avisar(params IReadOnlyList<string> usuarios) => _ = hub.Clients.Users(usuarios).SendAsync("amigos");
+
+    /// <summary>Vai também para quem enviou, por causa das outras janelas dele.</summary>
+    public void Entregar(MensagemPublica mensagem, string deId, string paraId) =>
+        _ = hub.Clients.Users(deId, paraId).SendAsync("mensagem", mensagem);
 
     private async Task AvisarAmigosAsync(string usuarioId)
     {

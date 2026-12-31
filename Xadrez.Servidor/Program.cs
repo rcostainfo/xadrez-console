@@ -133,6 +133,7 @@ app.UseRateLimiter();
 app.MapearContas();
 app.MapearPartidas();
 app.MapearAmigos();
+app.MapearConversas();
 app.MapearRanking();
 app.MapearProblemas();
 app.MapearModeracao();

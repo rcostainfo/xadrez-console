@@ -1327,6 +1327,142 @@ section > .pessoas {
   margin: 0;
 }
 
+/* Conversas */
+
+.conversa {
+  display: grid;
+  gap: 12px;
+}
+
+.conversa ol {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: min(440px, 52dvh);
+  margin: 0;
+  padding: 16px;
+  overflow-y: auto;
+  border-radius: 14px;
+  background: var(--painel);
+  list-style: none;
+}
+
+.conversa li {
+  max-width: 80%;
+}
+
+/* Poucas mensagens ficam junto do campo de escrever. */
+.conversa li:first-child {
+  margin-top: auto;
+}
+
+.conversa li p {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.conversa small {
+  display: block;
+  margin: 2px 4px 0;
+  color: var(--suave);
+  font-size: 13px;
+}
+
+.conversa .recebida {
+  align-self: flex-start;
+}
+
+.conversa .recebida p {
+  border-bottom-left-radius: 4px;
+  background: var(--elevado);
+}
+
+.conversa .enviada {
+  align-self: flex-end;
+}
+
+.conversa .enviada p {
+  border-bottom-right-radius: 4px;
+  background: var(--destaque);
+  color: var(--sobre-destaque);
+}
+
+.conversa .enviada small {
+  text-align: right;
+}
+
+.conversa .anteriores,
+.conversa .vazia {
+  align-self: center;
+  color: var(--suave);
+}
+
+.conversa form {
+  display: flex;
+  gap: 8px;
+}
+
+.conversa input {
+  flex: 1;
+  height: 46px;
+  padding: 0 12px;
+  border: 1px solid var(--suave);
+  border-radius: 10px;
+  background: var(--fundo);
+  color: inherit;
+  font: inherit;
+}
+
+.conversa input::placeholder {
+  color: var(--suave);
+  opacity: 1;
+}
+
+.janela .conversa {
+  padding: 24px 24px 12px;
+}
+
+.janela .conversa ol {
+  background: var(--fundo);
+}
+
+.conversar {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+
+button .contador {
+  margin-left: 8px;
+}
+
+.frases,
+.frases > div {
+  display: grid;
+  gap: 8px;
+}
+
+.frases > div {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.frases > div button {
+  padding: 0 4px;
+}
+
+.fala {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--elevado);
+}
+
+.trecho {
+  white-space: pre-wrap;
+}
+
 /* Telas estreitas: tabuleiro em cima, painel embaixo. */
 
 @media (max-width: 800px) {

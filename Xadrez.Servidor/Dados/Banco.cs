@@ -17,6 +17,7 @@ public sealed class Banco(DbContextOptions<Banco> opcoes) : IdentityUserContext<
     public DbSet<Analise> Analises => Set<Analise>();
     public DbSet<Amizade> Amizades => Set<Amizade>();
     public DbSet<Bloqueio> Bloqueios => Set<Bloqueio>();
+    public DbSet<Mensagem> Mensagens => Set<Mensagem>();
     public DbSet<Problema> Problemas => Set<Problema>();
     public DbSet<Treino> Treinos => Set<Treino>();
     public DbSet<ProblemaFeito> ProblemasFeitos => Set<ProblemaFeito>();
@@ -77,6 +78,16 @@ public sealed class Banco(DbContextOptions<Banco> opcoes) : IdentityUserContext<
             b.HasKey(x => new { x.AutorId, x.BloqueadoId });
             b.HasOne<Usuario>().WithMany().HasForeignKey(x => x.AutorId);
             b.HasOne(x => x.Bloqueado).WithMany().HasForeignKey(x => x.BloqueadoId);
+        });
+
+        builder.Entity<Mensagem>(m =>
+        {
+            m.Property(x => x.Texto).HasMaxLength(Mensagem.Tamanho);
+            m.HasOne(x => x.Autor).WithMany().HasForeignKey(x => x.AutorId);
+            m.HasOne(x => x.Para).WithMany().HasForeignKey(x => x.ParaId);
+            m.HasIndex(x => new { x.AutorId, x.ParaId, x.Id });
+            m.HasIndex(x => new { x.AutorId, x.EnviadaEm });
+            m.HasIndex(x => x.ParaId).HasFilter("NOT \"Lida\"");
         });
 
         builder.Entity<Problema>(p =>

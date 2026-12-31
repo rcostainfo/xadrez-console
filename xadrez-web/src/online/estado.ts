@@ -83,13 +83,26 @@ export interface Perfil {
   }[]
 }
 
-export type MotivoDaDenuncia = 'trapaca' | 'resultadoCombinado' | 'nomeOfensivo' | 'outro'
+export type MotivoDaDenuncia = 'trapaca' | 'resultadoCombinado' | 'nomeOfensivo' | 'ofensa' | 'outro'
 
 export const MOTIVOS_DE_DENUNCIA: [MotivoDaDenuncia, string][] = [
   ['trapaca', 'Usou ajuda para jogar'],
   ['resultadoCombinado', 'Combinou o resultado'],
+  ['ofensa', 'Mensagem ofensiva'],
   ['nomeOfensivo', 'Nome ofensivo'],
   ['outro', 'Outro motivo'],
+]
+
+export type Frase = 'ola' | 'boaSorte' | 'belaJogada' | 'ops' | 'boaPartida' | 'valeu'
+
+/** Mensagens prontas da partida (Frase.cs). */
+export const FRASES: [Frase, string][] = [
+  ['ola', 'Olá!'],
+  ['boaSorte', 'Boa sorte!'],
+  ['belaJogada', 'Bela jogada!'],
+  ['ops', 'Ops!'],
+  ['boaPartida', 'Boa partida!'],
+  ['valeu', 'Valeu!'],
 ]
 
 export const CATEGORIAS: [Categoria, string][] = [

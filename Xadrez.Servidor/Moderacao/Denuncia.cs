@@ -11,6 +11,9 @@ public enum MotivoDaDenuncia
     /// <summary>Combinou o resultado ou perdeu de propósito.</summary>
     ResultadoCombinado,
     NomeOfensivo,
+
+    /// <summary>Mensagem ofensiva numa conversa.</summary>
+    Ofensa,
     Outro
 }
 
@@ -19,8 +22,12 @@ public sealed class Denuncia
     public const int TamanhoDoDetalhe = 500;
 
     public int Id { get; init; }
-    public required string PartidaId { get; init; }
-    public PartidaOnline Partida { get; init; } = null!;
+    /// <summary>null se a denúncia é de uma conversa.</summary>
+    public string? PartidaId { get; init; }
+    public PartidaOnline? Partida { get; init; }
+
+    /// <summary>Fim da conversa denunciada: a moderação não tem acesso ao resto.</summary>
+    public string? Trecho { get; init; }
     public required string AutorId { get; init; }
     public Usuario Autor { get; init; } = null!;
     public required string AcusadoId { get; init; }

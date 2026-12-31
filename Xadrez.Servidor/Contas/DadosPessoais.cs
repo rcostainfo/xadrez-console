@@ -45,7 +45,7 @@ public sealed class DadosPessoais(IDbContextFactory<Banco> banco, GerenciadorDeP
                 })
                 .ToListAsync(),
             DenunciasFeitas = await db.Denuncias.Where(d => d.AutorId == usuarioId)
-                .Select(d => new { d.PartidaId, d.Motivo, d.Detalhe, d.CriadaEm })
+                .Select(d => new { d.PartidaId, d.Motivo, d.Detalhe, d.Trecho, d.CriadaEm })
                 .ToListAsync(),
             Amizades = await db.Amizades.Where(a => a.MenorId == usuarioId || a.MaiorId == usuarioId)
                 .Select(a => new
@@ -55,6 +55,10 @@ public sealed class DadosPessoais(IDbContextFactory<Banco> banco, GerenciadorDeP
                     a.CriadaEm,
                     a.AceitaEm
                 })
+                .ToListAsync(),
+            Mensagens = await db.Mensagens.Where(m => m.AutorId == usuarioId || m.ParaId == usuarioId)
+                .OrderBy(m => m.Id)
+                .Select(m => new { De = m.Autor.UserName, Para = m.Para.UserName, m.Texto, m.EnviadaEm })
                 .ToListAsync(),
             Bloqueados = await db.Bloqueios.Where(b => b.AutorId == usuarioId).Select(b => b.Bloqueado.UserName).ToListAsync(),
             RatingDeProblemas = await db.Treinos.Where(t => t.UsuarioId == usuarioId)
@@ -97,6 +101,9 @@ public sealed class DadosPessoais(IDbContextFactory<Banco> banco, GerenciadorDeP
         // O texto livre pode ter dados pessoais; a denúncia em si ainda interessa à moderação.
         await db.Denuncias.Where(d => d.AutorId == usuarioId)
             .ExecuteUpdateAsync(s => s.SetProperty(d => d.Detalhe, (string?)null));
+        await db.Denuncias.Where(d => d.AutorId == usuarioId || d.AcusadoId == usuarioId)
+            .ExecuteUpdateAsync(s => s.SetProperty(d => d.Trecho, (string?)null));
+        await db.Mensagens.Where(m => m.AutorId == usuarioId || m.ParaId == usuarioId).ExecuteDeleteAsync();
 
         string nome = Usuario.PrefixoDeExcluido + RandomNumberGenerator.GetString("abcdefghijkmnpqrstuvwxyz23456789", 11);
         DateTimeOffset agora = relogio.GetUtcNow();

@@ -59,7 +59,7 @@ export function Conta() {
       </Formulario>
       <section className="cartao">
         <h2>Seus dados</h2>
-        <p>Um arquivo com sua conta, seus ratings, suas partidas, seus problemas, seus amigos e as denúncias que você fez.</p>
+        <p>Um arquivo com sua conta, seus ratings, suas partidas, seus problemas, seus amigos, suas conversas e as denúncias que você fez.</p>
         <a className="botao" href="/api/conta/dados" download>
           Baixar meus dados
         </a>

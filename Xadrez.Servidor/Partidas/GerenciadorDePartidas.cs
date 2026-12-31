@@ -21,6 +21,8 @@ public sealed class GerenciadorDePartidas(
     ILogger<GerenciadorDePartidas> log)
 {
     private const int MaximoDeConvites = 5;
+    private const int MaximoDeFrases = 20;
+    private static readonly TimeSpan PausaEntreFrases = TimeSpan.FromSeconds(3);
 
     private readonly ConcurrentDictionary<string, Sala> _salas = new();
 
@@ -28,6 +30,7 @@ public sealed class GerenciadorDePartidas(
     {
         public readonly SemaphoreSlim Trava = new(1, 1);
         public readonly Dictionary<string, HashSet<string>> ConexoesPorUsuario = [];
+        public readonly Dictionary<string, (int Ditas, DateTimeOffset Ultima)> FrasesPorUsuario = [];
         public PartidaOnline? Partida;
         public ITimer? Alarme;
 
@@ -151,6 +154,27 @@ public sealed class GerenciadorDePartidas(
                 sala.ConexoesPorUsuario.Remove(usuarioId);
                 Transmitir(sala, partida);
             }
+            return Task.CompletedTask;
+        });
+
+    public Task DizerAsync(string id, string usuarioId, Frase frase) =>
+        ComSalaAsync(id, (sala, partida) =>
+        {
+            if (partida.CorDe(usuarioId) is not { } cor || partida.Brancas == null || partida.Pretas == null
+                || !Enum.IsDefined(frase))
+            {
+                throw new XadrezException("Só quem está jogando manda mensagens.");
+            }
+            DateTimeOffset agora = relogio.GetUtcNow();
+            var (ditas, ultima) = sala.FrasesPorUsuario.GetValueOrDefault(usuarioId);
+            if (ditas >= MaximoDeFrases || agora - ultima < PausaEntreFrases)
+            {
+                throw new XadrezException(ditas >= MaximoDeFrases
+                    ? "Você já mandou muitas mensagens nesta partida."
+                    : "Espere um pouco antes de mandar outra.");
+            }
+            sala.FrasesPorUsuario[usuarioId] = (ditas + 1, agora);
+            _ = hub.Clients.Group(id).SendAsync("frase", cor, frase);
             return Task.CompletedTask;
         });
 
