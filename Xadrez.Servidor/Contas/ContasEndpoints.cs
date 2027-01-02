@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Xadrez.Core;
 using Xadrez.Servidor.Dados;
 using Xadrez.Servidor.Email;
+using Xadrez.Servidor.Limites;
 
 namespace Xadrez.Servidor.Contas;
 
@@ -26,13 +27,12 @@ public sealed record Eu(string Nome, string? Email, bool Moderador, string? Susp
 
 public static class ContasEndpoints
 {
-    public const string LimiteDeTentativas = "contas";
     private const string LinkInvalido = "Este link não vale mais. Peça outro.";
 
     public static void MapearContas(this IEndpointRouteBuilder app)
     {
         var grupo = app.MapGroup("/api/conta");
-        var limitado = grupo.MapGroup("").RequireRateLimiting(LimiteDeTentativas);
+        var limitado = grupo.MapGroup("").RequireRateLimiting(LimitesDeUso.Conta);
         var minha = limitado.MapGroup("").RequireAuthorization();
 
         grupo.MapGet("/", async (ClaimsPrincipal eu, UserManager<Usuario> usuarios) =>
@@ -47,6 +47,10 @@ public static class ContasEndpoints
             if (email != null && !MensagensDaConta.EnderecoValido(email))
             {
                 return Erro("Confira o e-mail digitado.");
+            }
+            if (NomesReservados.Contem(c.Nome))
+            {
+                return Erro("Esse nome é reservado. Escolha outro.");
             }
             var usuario = new Usuario { UserName = c.Nome?.Trim(), CriadoEm = relogio.GetUtcNow() };
             IdentityResult resultado = await usuarios.CreateAsync(usuario, c.Senha ?? "");
@@ -86,8 +90,7 @@ public static class ContasEndpoints
         {
             // Não usa ChangeEmailAsync, que derrubaria as sessões abertas, talvez no meio de uma partida.
             if (await usuarios.FindByIdAsync(c.Usuario ?? "") is not { ExcluidoEm: null } usuario
-                || !await usuarios.VerifyUserTokenAsync(usuario, usuarios.Options.Tokens.ChangeEmailTokenProvider,
-                    UserManager<Usuario>.GetChangeEmailTokenPurpose(c.Email ?? ""), c.Codigo ?? ""))
+                || !await usuarios.ConferirEmailAsync(usuario, c.Email, c.Codigo))
             {
                 return Erro(LinkInvalido);
             }
@@ -110,19 +113,21 @@ public static class ContasEndpoints
             return Results.NoContent();
         });
 
-        limitado.MapPost("/senha/redefinir", async (SenhaRedefinida c, UserManager<Usuario> usuarios) =>
+        limitado.MapPost("/senha/redefinir", async (SenhaRedefinida c, UserManager<Usuario> usuarios, ConexoesAbertas conexoes,
+            HttpContext http) =>
         {
-            if (await usuarios.FindByIdAsync(c.Usuario ?? "") is not { ExcluidoEm: null } usuario)
+            if (await usuarios.FindByIdAsync(c.Usuario ?? "") is not { ExcluidoEm: null } usuario
+                || !await usuarios.ConferirSenhaAsync(usuario, c.Codigo))
             {
                 return Erro(LinkInvalido);
             }
-            IdentityResult resultado = await usuarios.ResetPasswordAsync(usuario, c.Codigo ?? "", c.Senha ?? "");
+            IdentityResult resultado = await usuarios.ResetPasswordAsync(usuario,
+                await usuarios.GeneratePasswordResetTokenAsync(usuario), c.Senha ?? "");
             if (!resultado.Succeeded)
             {
-                return resultado.Errors.Any(e => e.Code == nameof(IdentityErrorDescriber.InvalidToken))
-                    ? Erro(LinkInvalido)
-                    : Erro(resultado);
+                return Erro(resultado);
             }
+            conexoes.DerrubarAoResponder(http, usuario.Id);
             // Quem esqueceu a senha costuma ter bloqueado a conta tentando.
             await usuarios.SetLockoutEndDateAsync(usuario, null);
             await usuarios.ResetAccessFailedCountAsync(usuario);
@@ -130,7 +135,7 @@ public static class ContasEndpoints
         });
 
         minha.MapPost("/senha", async (TrocaDeSenha c, ClaimsPrincipal eu, UserManager<Usuario> usuarios,
-            SignInManager<Usuario> acesso) =>
+            SignInManager<Usuario> acesso, ConexoesAbertas conexoes, HttpContext http) =>
         {
             if (await ConfirmarAsync(eu, c.Atual, usuarios) is not { } usuario)
             {
@@ -143,6 +148,7 @@ public static class ContasEndpoints
             }
             // As outras sessões caem; esta recebe um cookie novo.
             await acesso.RefreshSignInAsync(usuario);
+            conexoes.DerrubarAoResponder(http, usuario.Id);
             return Results.NoContent();
         });
 
@@ -163,7 +169,7 @@ public static class ContasEndpoints
         });
 
         minha.MapPost("/excluir", async (Exclusao c, ClaimsPrincipal eu, UserManager<Usuario> usuarios,
-            SignInManager<Usuario> acesso, DadosPessoais dados) =>
+            SignInManager<Usuario> acesso, DadosPessoais dados, ConexoesAbertas conexoes, HttpContext http) =>
         {
             if (await ConfirmarAsync(eu, c.Senha, usuarios) is not { } usuario)
             {
@@ -178,6 +184,7 @@ public static class ContasEndpoints
                 return Erro(e.Message);
             }
             await acesso.SignOutAsync();
+            conexoes.DerrubarAoResponder(http, usuario.Id);
             return Results.NoContent();
         });
 

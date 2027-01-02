@@ -116,8 +116,8 @@ public sealed class ConversasTests(Ambiente ambiente) : IClassFixture<Ambiente>
         var painel = (await moderador.Http.GetFromJsonAsync<PainelDaModeracao>("/api/moderacao", Cliente.Json))!;
         DenunciaDoCaso denuncia = Assert.Single(painel.Casos.Single(c => c.Nome == beto.Nome).Denuncias);
         Assert.Null(denuncia.Partida);
-        string[] linhas = denuncia.Trecho!.Split('\n');
-        Assert.Equal((20, $"{beto.Nome}: ofensa 0", $"{beto.Nome}: ofensa 19"), (linhas.Length, linhas[0], linhas[^1]));
+        IReadOnlyList<FalaDenunciada> falas = denuncia.Trecho!;
+        Assert.Equal((20, new(beto.Nome, "ofensa 0"), new(beto.Nome, "ofensa 19")), (falas.Count, falas[0], falas[^1]));
 
         // Quem está suspenso não escreve; excluir a conta apaga a conversa dos dois lados.
         await moderador.Http.PostAsJsonAsync("/api/moderacao/decidir", new { beto.Nome, suspender = true, motivo = "Ofensas" });

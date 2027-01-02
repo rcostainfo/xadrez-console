@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Xadrez.Core;
 using Xadrez.Servidor.Dados;
+using Xadrez.Servidor.Limites;
 
 namespace Xadrez.Servidor.Partidas;
 
@@ -29,7 +30,7 @@ public static class PartidasEndpoints
             {
                 return Erro(e.Message);
             }
-        });
+        }).RequireRateLimiting(LimitesDeUso.Acoes);
 
         // As 20 mais recentes, sem as canceladas nem os convites vencidos.
         grupo.MapGet("/", async (ClaimsPrincipal eu, Banco db, TimeProvider relogio) =>
